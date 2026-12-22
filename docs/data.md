@@ -24,7 +24,7 @@
 
 ## Preferences and secrets
 
-- **SharedPreferences keys:** `visitorData`, `quality` (`low`/`normal`/`high`), `videoQuality` (`auto`/`high`/`dataSaver`), `hl`, `gl`, `musicLanguages` (codes, in the order picked; see personalization.md), `playbackPosition` (JSON: song id, queue index, ms), `saveHistory`, `skipNonMusic`, `eqEnabled`, `eqGains`, `loudnessDb`, `eqPreset`, `autoUpdateCheck`, `skippedUpdateVersion` (see updates.md), `lockScreenPlayer` (also read natively as `flutter.lockScreenPlayer`, see lockscreen.md).
+- **SharedPreferences keys:** `visitorData`, `quality` (`low`/`normal`/`high`), `videoQuality` (`auto`/`high`/`dataSaver`), `hl`, `gl`, `musicLanguages` (codes, in the order picked; see personalization.md), `playbackPosition` (JSON: song id, queue index, ms), `saveHistory`, `reportPlays` (off by default, see personalization.md), `skipNonMusic`, `eqEnabled`, `eqGains`, `loudnessDb`, `eqPreset`, `autoUpdateCheck`, `skippedUpdateVersion` (see updates.md), `lockScreenPlayer` (also read natively as `flutter.lockScreenPlayer`, see lockscreen.md).
 - **Last queue:** `<applicationSupportDirectory>/playback_queue.json` (see playback.md, "Resuming after a restart"). It holds song metadata only, never account tokens.
 - **Session cookie:** `flutter_secure_storage`, key `ytm_cookie`. Never log it or write it anywhere else.
 - **Downloads** live under `<applicationSupportDirectory>/downloads/`. To inspect them on a debug build: `adb shell run-as com.youpipe.music ls files/downloads`.

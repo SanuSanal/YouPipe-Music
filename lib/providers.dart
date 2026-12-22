@@ -20,6 +20,7 @@ import 'innertube/innertube.dart';
 import 'player/audio_handler.dart';
 import 'player/auto_browser.dart';
 import 'player/cast.dart';
+import 'player/play_reporter.dart';
 import 'player/playback_session.dart';
 import 'player/video_output.dart';
 
@@ -44,6 +45,15 @@ final playbackSessionProvider = Provider<PlaybackSessionRecorder>((ref) {
   final recorder = PlaybackSessionRecorder(handler, ref.watch(playbackSessionStoreProvider));
   ref.onDispose(recorder.dispose);
   return recorder;
+});
+
+/// Null unless "Share plays with YouTube Music" is on (watched from the app root;
+/// docs/personalization.md).
+final playReporterProvider = Provider<PlayReporter?>((ref) {
+  if (!ref.watch(settingsProvider.select((s) => s.reportPlays && s.saveHistory))) return null;
+  final reporter = PlayReporter(ref.read(audioHandlerProvider), ref.read(innerTubeProvider));
+  ref.onDispose(reporter.dispose);
+  return reporter;
 });
 
 final downloadManagerProvider = Provider<DownloadManager>((ref) {
@@ -115,6 +125,7 @@ class AppSettings {
     this.gl = 'US',
     this.musicLanguages = const [],
     this.saveHistory = true,
+    this.reportPlays = false,
     this.skipNonMusic = true,
     this.autoUpdateCheck = true,
     this.lockScreenPlayer = false,
@@ -128,6 +139,9 @@ class AppSettings {
   /// Codes from `data/music_languages.dart`: the languages Home adds rows for.
   final List<String> musicLanguages;
   final bool saveHistory;
+
+  /// Add plays to the signed-in account's YouTube history. Needs [saveHistory]; signing out turns it off.
+  final bool reportPlays;
 
   /// SponsorBlock: skip non-music sections of music videos.
   final bool skipNonMusic;
@@ -145,6 +159,7 @@ class AppSettings {
     String? gl,
     List<String>? musicLanguages,
     bool? saveHistory,
+    bool? reportPlays,
     bool? skipNonMusic,
     bool? autoUpdateCheck,
     bool? lockScreenPlayer,
@@ -155,6 +170,7 @@ class AppSettings {
     gl: gl ?? this.gl,
     musicLanguages: musicLanguages ?? this.musicLanguages,
     saveHistory: saveHistory ?? this.saveHistory,
+    reportPlays: reportPlays ?? this.reportPlays,
     skipNonMusic: skipNonMusic ?? this.skipNonMusic,
     autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
     lockScreenPlayer: lockScreenPlayer ?? this.lockScreenPlayer,
@@ -176,6 +192,7 @@ class SettingsController extends Notifier<AppSettings> {
       gl: p.getString('gl') ?? 'US',
       musicLanguages: p.getStringList('musicLanguages') ?? const [],
       saveHistory: p.getBool('saveHistory') ?? true,
+      reportPlays: p.getBool('reportPlays') ?? false,
       skipNonMusic: p.getBool('skipNonMusic') ?? true,
       autoUpdateCheck: p.getBool('autoUpdateCheck') ?? true,
       lockScreenPlayer: p.getBool('lockScreenPlayer') ?? false,
@@ -205,6 +222,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _prefs.setString('gl', s.gl);
     await _prefs.setStringList('musicLanguages', s.musicLanguages);
     await _prefs.setBool('saveHistory', s.saveHistory);
+    await _prefs.setBool('reportPlays', s.reportPlays);
     await _prefs.setBool('skipNonMusic', s.skipNonMusic);
     await _prefs.setBool('autoUpdateCheck', s.autoUpdateCheck);
     await _prefs.setBool('lockScreenPlayer', s.lockScreenPlayer);
