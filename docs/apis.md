@@ -59,7 +59,7 @@ These are only added when the stored cookie contains `SAPISID` or `__Secure-3PAP
 | `ensureVisitorData()` | `visitor_id` | none | no |
 | `home({chip})` | `browse` | `browseId: FEmusic_home` (or the chip's `browseId` + `params`) | no |
 | `explore()` | `browse` | `browseId: FEmusic_explore` | no |
-| `browseSections(ep)` | `browse` | `browseId`, `params` from the "More", chart, new-release or mood endpoint | no |
+| `browseSections(ep)` | `browse` | `browseId`, `params` from the "More", chart, new-release or mood endpoint. Charts also send `formData: {selectedValues: [gl]}` | no |
 | `album(id)` | `browse` | `browseId: MPREb_…` | no |
 | `artist(id)` | `browse` | `browseId: UC…` | no |
 | `playlist(id)` | `browse` | `browseId: VL<playlistId>` | no |
@@ -78,6 +78,8 @@ These are only added when the stored cookie contains `SAPISID` or `__Secure-3PAP
 | `createPlaylist` | `playlist/create` | `title`, `privacyStatus: PRIVATE`, optional `videoIds` | yes |
 | `addToPlaylist` | `browse/edit_playlist` | `playlistId` (without `VL`), `actions: [{action: ACTION_ADD_VIDEO, addedVideoId}]` | yes |
 | `feedback(tokens)` | `feedback` | `feedbackTokens` (the "Save to / Remove from library" tokens from row menus) | yes |
+
+Home also makes these calls for its own rows (see [personalization.md](personalization.md)): `next` + `related` for up to two songs from the history or likes, and `playlist` + `search` (featured playlists, with `hl: en`) for each music language.
 
 ### ID prefixes
 

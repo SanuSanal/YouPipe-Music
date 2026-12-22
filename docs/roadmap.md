@@ -18,11 +18,14 @@
 - **Lock screen player** (opt-in, Resso-style; see [lockscreen.md](lockscreen.md)).
 - **Video mode:** the Song/Video toggle plays the song's music video, in HD up to 1080p through a local DASH manifest, with a Video quality setting and a 360p fallback (see [playback.md](playback.md)).
 - **Audio quality:** Low/Normal/High, DRC ("stable volume") copies skipped; the next song is preloaded for gapless playback.
+- **Personal Home:** rows from the local history, likes and music languages, with generic rows moved down (see [personalization.md](personalization.md)).
+- **Resume after a restart:** the queue, song and position come back paused (see [playback.md](playback.md)). Tested on the phone on 2026-12-22: force-stop, emptied cache, swiping the app away.
 - **Casting** to DLNA TVs/speakers and Chromecast, with the phone relaying the audio (see [cast.md](cast.md)). DLNA is tested on a Samsung TV; Chromecast isn't tested on a real device yet.
 - **Releases:** signed APKs are published to GitHub Releases by a tag-triggered workflow (see [release.md](release.md)), and the app updates itself from them (see [updates.md](updates.md)).
 
 ## Next (not started)
 
+- **Report plays to the YouTube account** (opt-in, so YouTube's own rows learn from the app). Try it on a spare account first; see [personalization.md](personalization.md).
 - **Return YouTube Dislike** (dislike counts).
 - **Remote client config** (JSON hosted on GitHub) so client version or player fixes can ship without an app release.
 - **Video mode:** song↔video position alignment.

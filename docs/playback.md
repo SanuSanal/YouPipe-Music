@@ -97,6 +97,18 @@
 
 - **Casting (Chromecast, DLNA):** while a device is connected, `_loadIndex` loads songs on it and the transport follows it (`handler.cast`). See [cast.md](cast.md).
 
+## Resuming after a restart
+
+The queue, song and position survive closing or killing the app and Android's **Clear cache** (`playback_session.dart`). **Clear storage** and uninstalling remove them.
+
+- **Saved in two parts,** neither in the cache directory: the queue as `playback_queue.json` in the support directory when it's edited, and the position as the `playbackPosition` preference. The position is written when the song changes, on pause, seek and stop, and every 5 s while playing, so a killed app loses at most about 5 s.
+- **Restored in `main()`** before the first frame with `handler.restore`. The song shows paused in the mini player and nothing loads until Play. Play then goes through `_loadIndex` at the saved position with a fresh stream URL (saved URLs would have expired).
+- **While `handler.restored` is true** the player is empty, so `position`, `duration` and `seek` work on the saved values. The app shell doesn't add the restored song to the history again.
+- **Save `resumePosition`, not `position`:** a stopped or failed player reports 0:00.
+- **`stop()` pauses first** (found on the phone, 2026-12-22): just_audio's own `stop()` drops back to the last position the player reported, so swiping the app away lost 7 s.
+- **Radio queues** save only that they were endless. The old continuation isn't kept; when the queue runs low, `radioFor` starts a new radio from its last song.
+- **Not saved:** video mode, casting, speed and the sleep timer.
+
 ## Outputs and video mode
 
 - **Outputs:** songs play on one output at a time. It's picked in `_syncOutput`:

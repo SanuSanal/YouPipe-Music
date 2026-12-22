@@ -17,6 +17,8 @@ flutter test --tags live --run-skipped   # hits the real InnerTube API (smoke te
 | `test/stream_resolver_test.dart` | Audio stream choice for Low/Normal/High (Opus first, AAC fallback) |
 | `test/audio_effects_test.dart` | The equalizer channel wrapper: a refused equalizer is reported unavailable and logged, never thrown |
 | `test/performance_test.dart` | Play history cap; finished-download ids ignore progress writes; a song row is only notified about its own download (see performance.md) |
+| `test/playback_session_test.dart` | Saving and restoring the queue and position, and the real audio handler on a fake just_audio platform: restore, seek, Play, radio, stop |
+| `test/home_personalizer_test.dart` | Home's own rows, the order of YouTube's rows, music languages, the chart country |
 | `test/auto_browser_test.dart` | The Android Auto tree, using a Dio interceptor that serves fixtures and an in-memory drift DB (`NativeDatabase.memory()`) |
 
 - **Mocking InnerTube:** pass a `Dio` with an interceptor that resolves requests to fixture JSON (see `auto_browser_test.dart`).
@@ -40,4 +42,6 @@ flutter test --tags live --run-skipped   # hits the real InnerTube API (smoke te
 3. The album, artist and playlist pages load; the top bar turns solid on scroll.
 4. Synced lyrics highlight lines; the equalizer preset changes the bands and the sound. The EQ still applies after swiping the app away and playing again.
 5. Downloading a song finishes and it plays from the local file.
-6. Back closes a sheet first, then collapses the player.
+6. Play a song for a minute, force-stop the app (or Clear cache in App info) and reopen it: the song is in the mini player, paused at the same place. Play carries on from there.
+7. Settings → Music languages: pick two, then check Home has "Latest in …" for both and that generic rows moved down.
+8. Back closes a sheet first, then collapses the player.

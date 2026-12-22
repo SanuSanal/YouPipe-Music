@@ -74,13 +74,13 @@ class InnerTube {
 
   static const _client = YouTubeClient.webRemix;
 
-  Future<Json> _post(String endpoint, Json body) async {
+  Future<Json> _post(String endpoint, Json body, {String? hl}) async {
     try {
       final res = await _dio.post<Json>(
         endpoint,
         queryParameters: {'prettyPrint': 'false'},
         data: {
-          'context': _client.context(hl: hl, gl: gl, visitorData: visitorData),
+          'context': _client.context(hl: hl ?? this.hl, gl: gl, visitorData: visitorData),
           ...body,
         },
         options: Options(headers: _headers()),
@@ -117,12 +117,26 @@ class InnerTube {
   Future<ExplorePage> explore() async => parseExplore(await _browse(const BrowseEndpoint('FEmusic_explore')));
 
   /// Charts, new releases, moods & genres, mood categories and every "More" button.
-  Future<SectionsPage> browseSections(BrowseEndpoint endpoint) async => parseSectionsPage(await _browse(endpoint));
+  ///
+  /// Charts ignore `gl` and follow the IP's country unless one is picked, as the page's own country
+  /// menu does.
+  Future<SectionsPage> browseSections(BrowseEndpoint endpoint) async => parseSectionsPage(
+    endpoint.browseId == 'FEmusic_charts'
+        ? await _post('browse', {
+            'browseId': endpoint.browseId,
+            'params': ?endpoint.params,
+            'formData': {
+              'selectedValues': [gl],
+            },
+          })
+        : await _browse(endpoint),
+  );
 
   // Search -------------------------------------------------------------------------------------
 
-  Future<SearchPage> search(String query, {SearchFilter? filter}) async =>
-      parseSearch(await _post('search', {'query': query, 'params': ?filter?.params}));
+  /// [hl] overrides the app language, for a search whose titles are matched in code.
+  Future<SearchPage> search(String query, {SearchFilter? filter, String? hl}) async =>
+      parseSearch(await _post('search', {'query': query, 'params': ?filter?.params}, hl: hl));
 
   /// Video mode: the music video to show for [song]. A song that already is a video plays itself;
   /// otherwise the best match from a Videos search. Anonymous `next` responses no longer carry the

@@ -12,6 +12,7 @@ These docs record the architecture and the decisions a new session needs in orde
 | [streaming.md](streaming.md) | stream URLs, downloads, the Kotlin channels, NewPipeExtractor |
 | [playback.md](playback.md) | `lib/player/**`: queue, radio, sleep timer, effects, SponsorBlock, Android Auto |
 | [ui.md](ui.md) | screens, widgets, theme, navigation, player panel, branding |
+| [personalization.md](personalization.md) | Home's own rows, music languages, the order of Home's rows, chart country |
 | [data.md](data.md) | drift database, migrations, library, settings storage |
 | [account.md](account.md) | Google sign-in, authenticated requests, account sync |
 | [performance.md](performance.md) | anything showing per-song state, images, growing tables or ticking widgets; measuring memory and frames |

@@ -93,7 +93,7 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
     _player.positionStream.listen((p) {
       // While the player holds another song (switching, or retrying one that never loaded), the
       // current song's position is [_switchPosition], published by the switch.
-      if (_output != null || _holdsOtherSong) return;
+      if (_output != null || _holdsOtherSong || restored) return;
       _phonePositions.add(p);
       _skipSegments(p);
       // The player resets its position when it fails; keep where the song was to resume there.
@@ -233,6 +233,26 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
   QueueExtender? _extender;
   bool _extending = false;
 
+  /// Set by the app: a new radio from a song. A restored radio queue carries on with it, since the
+  /// old radio's continuation isn't kept.
+  QueueExtender Function(SongItem song)? radioFor;
+  bool _continueRadio = false;
+
+  /// The queue keeps growing (a radio).
+  bool get endless => _extender != null || _continueRadio;
+
+  /// The queue came from the last run ([restore]) and nothing has been loaded since: Play loads the
+  /// song at [_lastPosition].
+  bool get restored => _restored;
+  bool _restored = false;
+
+  /// Where to pick the current song up again after a restart. An idle player (stopped, failed, or
+  /// not loaded yet) reports 0:00, so that's where the song last was.
+  Duration get resumePosition =>
+      !_remoteActive && !_holdsOtherSong && (_recovering || _player.processingState == ProcessingState.idle)
+      ? _lastPosition
+      : position;
+
   /// Guards against a stale load finishing after the user already picked another track.
   int _loadGeneration = 0;
 
@@ -290,10 +310,14 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
   /// Follows the active output; `positionProvider` re-subscribes when that changes.
   Stream<Duration> get positionStream => _remoteActive ? _remotePositions.stream : _phonePositionStream();
   Stream<Duration> get bufferedPositionStream => _player.bufferedPositionStream;
-  Duration get position => _remoteActive ? _remotePosition : (_holdsOtherSong ? _switchPosition : _player.position);
+  Duration get position => _remoteActive
+      ? _remotePosition
+      : _restored
+      ? _lastPosition
+      : (_holdsOtherSong ? _switchPosition : _player.position);
   Duration? get duration => _remoteActive
       ? (_remote?.duration ?? mediaItem.value?.duration)
-      : (_holdsOtherSong ? mediaItem.value?.duration : _player.duration);
+      : (_holdsOtherSong || _restored ? mediaItem.value?.duration : _player.duration);
   bool get _isPlaying => _remoteActive ? (_remote?.playing ?? false) : (_switching ? _switchAutoplay : _player.playing);
 
   Stream<Duration> _phonePositionStream() async* {
@@ -376,8 +400,23 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
       start = 0;
     }
     _extender = extender;
+    _continueRadio = false;
+    _restored = false;
     _publish(QueueState(songs: list, index: start, shuffle: shuffle, repeat: queueState.value.repeat, title: title));
     await _loadIndex(start);
+  }
+
+  /// Brings back the last run's queue, paused at [position]. Nothing is loaded until Play, so opening
+  /// the app costs no network and doesn't take audio focus.
+  void restore(QueueState queue, {Duration position = Duration.zero, bool endless = false}) {
+    final song = queue.current;
+    if (song == null || queueState.value.current != null) return;
+    _restored = true;
+    _continueRadio = endless;
+    _lastPosition = position;
+    _publish(queue);
+    mediaItem.add(_nowPlaying(song));
+    _broadcastState(null);
   }
 
   /// Inserts right after the current song.
@@ -470,6 +509,7 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
       _preloadFailedId = null;
     }
     _unplayableId = null;
+    _restored = false;
     _lastPosition = position ?? Duration.zero;
     final song = s.songs[index];
     _publish(s.copyWith(index: index));
@@ -874,9 +914,11 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Keeps radio queues topped up: fetch more when fewer than 5 songs remain.
   Future<void> _maybeExtend() async {
-    final extender = _extender;
     final s = queueState.value;
-    if (extender == null || _extending || s.songs.length - s.index > 5) return;
+    if (!endless || _extending || s.songs.length - s.index > 5) return;
+    final extender = _extender ??= radioFor?.call(s.songs.last);
+    if (extender == null) return;
+    _continueRadio = false;
     _extending = true;
     try {
       final more = await extender();
@@ -1164,6 +1206,13 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) {
+    if (_restored && !_remoteActive) {
+      // Nothing is loaded yet: Play starts from here.
+      _lastPosition = position;
+      _phonePositions.add(position);
+      _broadcastState(null);
+      return Future.value();
+    }
     if (!_remoteActive) return _player.seek(position);
     _remotePosition = position;
     _remotePositions.add(position);
@@ -1260,7 +1309,13 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
     _preloadRetry?.cancel();
     _recovering = false;
     _switching = false;
-    if (_remoteActive) await _output?.pause();
+    if (_remoteActive) {
+      await _output?.pause();
+    } else {
+      // Unlike pause(), just_audio's stop() falls back to the last position the player reported, often
+      // many seconds ago, and Play and the next launch would resume there.
+      await _player.pause();
+    }
     await _player.stop();
     await super.stop();
   }

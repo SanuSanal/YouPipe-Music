@@ -4,7 +4,7 @@
 
 - `InnerTube` (`innertube.dart`) POSTs JSON to `https://music.youtube.com/youtubei/v1/<endpoint>?prettyPrint=false` as the **WEB_REMIX** client (`clients.dart`). Each body carries `context.client` (`clientName`, `clientVersion`, `hl`, `gl`, `visitorData`).
 - **visitorData** comes from `visitor_id` (`ensureVisitorData()`) or the first response, and is persisted in prefs (`visitorData`). Without it YouTube serves degraded, generic responses.
-- `hl`/`gl` come from Settings (`SettingsController._apply`). Charts ignore `gl` and use the IP's country.
+- `hl`/`gl` come from Settings (`SettingsController._apply`). Charts ignore `gl` and use the IP's country, unless the request picks one as the page's country menu does: `formData: {selectedValues: [gl]}`. `browseSections` sends that for `FEmusic_charts`. All countries in Settings were checked on 2026-12-22.
 - **When YouTube starts rejecting requests,** first refresh `YouTubeClient.webRemix.clientVersion` (from `INNERTUBE_CLIENT_VERSION` in the music.youtube.com page source, or from SimpMusic's `YouTubeClient.kt`), and keep `tool/record_fixtures.py`'s `VER` in sync.
 - Signed-in requests add `Cookie`, `Authorization: SAPISIDHASH …`, `X-Goog-AuthUser: 0` and `X-Origin` (see account.md).
 
@@ -49,6 +49,7 @@ Request bodies, headers and ID prefixes for every endpoint are listed in [apis.m
 - **Continuations come in two formats,** sometimes in the same response: `continuations[0].nextContinuationData` or `nextRadioContinuationData`, or a trailing `continuationItemRenderer.continuationEndpoint.continuationCommand.token`. `continuationOf()` checks both. Continuation requests send `{"continuation": token}` in the body.
 - **Unfiltered search is flat:** every result is its own `itemSectionRenderer` with a type label ("Song •", "Album •"…) and there are no category shelves. `musicCardShelfRenderer` is the top result.
 - **A playlist's `sectionListRenderer` continuation** loads *related shelves*, not more songs, once the songs are exhausted. `parsePlaylistContinuation` returns either songs or sections.
+- **Languages:** YouTube Music has no music-language option for InnerTube. `hl` only translates titles. India's charts have a "Languages" shelf, but not every language (no Malayalam). The app uses YouTube's own playlists per language instead (personalization.md).
 - **Anonymous home** has no "Quick picks". It appears once there's listening history (personalised by `visitorData` or the account).
 - **Empty library pages** return an `itemSectionRenderer` holding a `messageRenderer`, which parses to zero items and is not an error.
 - **Account playlist ids:** `LM` is Liked Music and `SE` is Episodes for Later (hidden, since podcasts are unsupported).
