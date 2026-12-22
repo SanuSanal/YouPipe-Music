@@ -41,67 +41,70 @@ class ErrorLogScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     return ValueListenableBuilder(
       valueListenable: errorLog.entries,
-      builder: (context, entries, _) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Error log'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.bug_report_outlined),
-              tooltip: 'Report on GitHub',
-              onPressed: entries.isEmpty ? null : () => _report(ref, entries),
-            ),
-            IconButton(
-              icon: const Icon(Icons.copy_all_outlined),
-              tooltip: 'Copy all',
-              onPressed: entries.isEmpty
-                  ? null
-                  : () => _copy(context, entries.map((e) => e.toString()).join('\n\n'), 'Error log copied'),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: 'Clear',
-              onPressed: entries.isEmpty ? null : errorLog.clear,
-            ),
-          ],
-        ),
-        body: entries.isEmpty
-            ? const EmptyView(
-                icon: Icons.check_circle_outline,
-                title: 'No errors',
-                message: 'Errors from this session show up here. They are kept in memory only.',
-              )
-            : ListView.separated(
-                itemCount: entries.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final e = entries[i];
-                  return ListTile(
-                    title: Text(e.message, maxLines: 3, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(
-                      '${_time(e.time)} · ${e.source}${e.detail == null ? '' : ' · ${e.detail!.split('\n').first}'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: YtmColors.textSecondary),
-                    ),
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text('${_time(e.time)} · ${e.source}'),
-                        content: SingleChildScrollView(child: SelectableText(e.toString())),
-                        actions: [
-                          TextButton(onPressed: () => _report(ref, [e]), child: const Text('Report')),
-                          TextButton(
-                            onPressed: () => _copy(context, e.toString(), 'Error copied'),
-                            child: const Text('Copy'),
-                          ),
-                          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+      builder: (context, entries, _) {
+        final skin = AppSkin.of(context);
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Error log'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.bug_report_outlined),
+                tooltip: 'Report on GitHub',
+                onPressed: entries.isEmpty ? null : () => _report(ref, entries),
               ),
-      ),
+              IconButton(
+                icon: const Icon(Icons.copy_all_outlined),
+                tooltip: 'Copy all',
+                onPressed: entries.isEmpty
+                    ? null
+                    : () => _copy(context, entries.map((e) => e.toString()).join('\n\n'), 'Error log copied'),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Clear',
+                onPressed: entries.isEmpty ? null : errorLog.clear,
+              ),
+            ],
+          ),
+          body: entries.isEmpty
+              ? const EmptyView(
+                  icon: Icons.check_circle_outline,
+                  title: 'No errors',
+                  message: 'Errors from this session show up here. They are kept in memory only.',
+                )
+              : ListView.separated(
+                  itemCount: entries.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final e = entries[i];
+                    return ListTile(
+                      title: Text(e.message, maxLines: 3, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(
+                        '${_time(e.time)} · ${e.source}${e.detail == null ? '' : ' · ${e.detail!.split('\n').first}'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: skin.textSecondary),
+                      ),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: Text('${_time(e.time)} · ${e.source}'),
+                          content: SingleChildScrollView(child: SelectableText(e.toString())),
+                          actions: [
+                            TextButton(onPressed: () => _report(ref, [e]), child: const Text('Report')),
+                            TextButton(
+                              onPressed: () => _copy(context, e.toString(), 'Error copied'),
+                              child: const Text('Copy'),
+                            ),
+                            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        );
+      },
     );
   }
 }

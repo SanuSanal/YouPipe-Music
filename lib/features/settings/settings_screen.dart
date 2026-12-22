@@ -14,7 +14,7 @@ import '../update/update_sheet.dart';
 import 'error_log_screen.dart';
 import '../../ui/widgets/thumbnail.dart';
 import '../../providers.dart';
-import '../../ui/theme/ytm_theme.dart';
+import '../../ui/theme/app_skin.dart';
 import '../../ui/widgets/item_menu.dart';
 
 const _regions = {
@@ -68,6 +68,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final controller = ref.read(settingsProvider.notifier);
+    final skin = AppSkin.of(context);
 
     Future<void> pick<T>(String title, Map<T, String> options, T current, void Function(T) onPick) async {
       final value = await showModalBottomSheet<T>(
@@ -125,14 +126,14 @@ class SettingsScreen extends ConsumerWidget {
           const _AccountTile(),
           const _Header('Playback'),
           ListTile(
-            leading: const Icon(Icons.high_quality_outlined, color: YtmColors.textPrimary),
+            leading: Icon(Icons.high_quality_outlined, color: skin.textPrimary),
             title: const Text('Audio quality'),
             subtitle: Text(audioQualities[s.quality]!),
             onTap: () =>
                 pick('Audio quality', audioQualities, s.quality, (v) => controller.update(s.copyWith(quality: v))),
           ),
           ListTile(
-            leading: const Icon(Icons.hd_outlined, color: YtmColors.textPrimary),
+            leading: Icon(Icons.hd_outlined, color: skin.textPrimary),
             title: const Text('Video quality'),
             subtitle: Text(videoQualities[s.videoQuality]!),
             onTap: () => pick(
@@ -143,17 +144,17 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           SwitchListTile(
-            secondary: const Icon(Icons.content_cut, color: YtmColors.textPrimary),
+            secondary: Icon(Icons.content_cut, color: skin.textPrimary),
             title: const Text('Skip non-music sections'),
             subtitle: const Text('Skips intros, skits and outros in music videos (SponsorBlock)'),
             value: s.skipNonMusic,
-            activeTrackColor: YtmColors.brandRed,
+            activeTrackColor: skin.accent,
             onChanged: (v) => controller.update(s.copyWith(skipNonMusic: v)),
           ),
           const _LockScreenTile(),
           const _Header('Content'),
           ListTile(
-            leading: const Icon(Icons.public, color: YtmColors.textPrimary),
+            leading: Icon(Icons.public, color: skin.textPrimary),
             title: const Text('Location'),
             subtitle: Text(_regions[s.gl] ?? s.gl),
             onTap: () => pick('Location', _regions, s.gl, (v) {
@@ -163,7 +164,7 @@ class SettingsScreen extends ConsumerWidget {
             }),
           ),
           ListTile(
-            leading: const Icon(Icons.translate, color: YtmColors.textPrimary),
+            leading: Icon(Icons.translate, color: skin.textPrimary),
             title: const Text('Language'),
             subtitle: Text(_languages[s.hl] ?? s.hl),
             onTap: () => pick('Language', _languages, s.hl, (v) {
@@ -173,7 +174,7 @@ class SettingsScreen extends ConsumerWidget {
             }),
           ),
           ListTile(
-            leading: const Icon(Icons.library_music_outlined, color: YtmColors.textPrimary),
+            leading: Icon(Icons.library_music_outlined, color: skin.textPrimary),
             title: const Text('Music languages'),
             subtitle: Text(
               s.musicLanguages.isEmpty
@@ -189,14 +190,14 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const _Header('Privacy & storage'),
           SwitchListTile(
-            secondary: const Icon(Icons.history, color: YtmColors.textPrimary),
+            secondary: Icon(Icons.history, color: skin.textPrimary),
             title: const Text('Save listening history'),
             value: s.saveHistory,
-            activeTrackColor: YtmColors.brandRed,
+            activeTrackColor: skin.accent,
             onChanged: (v) => controller.update(s.copyWith(saveHistory: v)),
           ),
           ListTile(
-            leading: const Icon(Icons.delete_sweep_outlined, color: YtmColors.textPrimary),
+            leading: Icon(Icons.delete_sweep_outlined, color: skin.textPrimary),
             title: const Text('Clear listening history'),
             onTap: () async {
               await ref.read(libraryProvider).clearHistory();
@@ -204,7 +205,7 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.image_not_supported_outlined, color: YtmColors.textPrimary),
+            leading: Icon(Icons.image_not_supported_outlined, color: skin.textPrimary),
             title: const Text('Clear image cache'),
             onTap: () async {
               await DefaultCacheManager().emptyCache();
@@ -212,14 +213,26 @@ class SettingsScreen extends ConsumerWidget {
               if (context.mounted) showSnack(context, 'Image cache cleared');
             },
           ),
+          const _Header('Appearance'),
+          ListTile(
+            leading: Icon(Icons.palette_outlined, color: skin.textPrimary),
+            title: const Text('Theme'),
+            subtitle: Text(s.skin == SkinId.ytm ? 'YouTube Music' : 'Spotify'),
+            onTap: () => pick(
+              'Theme',
+              {SkinId.ytm: 'YouTube Music', SkinId.spotify: 'Spotify'},
+              s.skin,
+              (v) => controller.update(s.copyWith(skin: v)),
+            ),
+          ),
           const _Header('About'),
           const _VersionTile(),
           SwitchListTile(
-            secondary: const Icon(Icons.update, color: YtmColors.textPrimary),
+            secondary: Icon(Icons.update, color: skin.textPrimary),
             title: const Text('Check for updates automatically'),
             subtitle: const Text('Looks for a new version on GitHub when the app opens'),
             value: s.autoUpdateCheck,
-            activeTrackColor: YtmColors.brandRed,
+            activeTrackColor: skin.accent,
             onChanged: (v) => controller.update(s.copyWith(autoUpdateCheck: v)),
           ),
           const _CheckForUpdatesTile(),
@@ -229,7 +242,6 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The About tile. Tapping it three times opens the hidden Error log page (docs/ui.md).
 /// Checkbox sheet; returns the codes in the order picked (Home shows the rows in that order), or null
 /// when dismissed without Done.
 Future<List<String>?> _pickMusicLanguages(BuildContext context, List<String> current) {
@@ -262,7 +274,7 @@ Future<List<String>?> _pickMusicLanguages(BuildContext context, List<String> cur
                       CheckboxListTile(
                         title: Text(l.name),
                         value: picked.contains(l.code),
-                        activeColor: YtmColors.brandRed,
+                        activeColor: AppSkin.of(sheet).accent,
                         onChanged: (on) => setState(() => on! ? picked.add(l.code) : picked.remove(l.code)),
                       ),
                   ],
@@ -297,24 +309,24 @@ class _VersionTileState extends ConsumerState<_VersionTile> {
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: _onTap,
-    child: ListTile(
-      leading: const Icon(Icons.info_outline, color: YtmColors.textPrimary),
-      title: const Text('YouPipe Music'),
-      subtitle: Text(
-        'Version ${ref.watch(appInfoProvider).value?.versionName ?? '…'}\n'
-        'Ad-free YouTube Music client. Streams via NewPipeExtractor.',
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _onTap,
+      child: ListTile(
+        leading: Icon(Icons.info_outline, color: skin.textPrimary),
+        title: const Text('YouPipe Music'),
+        subtitle: Text(
+          'Version ${ref.watch(appInfoProvider).value?.versionName ?? '…'}\n'
+          'Ad-free YouTube Music client. Streams via NewPipeExtractor.',
+        ),
+        isThreeLine: true,
       ),
-      isThreeLine: true,
-    ),
-  );
+    );
+  }
 }
 
-/// "Lock screen player" needs "Display over other apps", granted on a system page; the setting is
-/// only saved once the user comes back with it granted. The switch never shows on without the grant
-/// (the app root also turns the setting off when the grant is gone, see YouPipeApp).
 class _LockScreenTile extends ConsumerStatefulWidget {
   const _LockScreenTile();
 
@@ -359,14 +371,15 @@ class _LockScreenTileState extends ConsumerState<_LockScreenTile> with WidgetsBi
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider);
     final controller = ref.read(settingsProvider.notifier);
+    final skin = AppSkin.of(context);
     return SwitchListTile(
-      secondary: const Icon(Icons.screen_lock_portrait_outlined, color: YtmColors.textPrimary),
+      secondary: Icon(Icons.screen_lock_portrait_outlined, color: skin.textPrimary),
       title: const Text('Lock screen player'),
       subtitle: Text(
         _granted ? 'Full-screen artwork and controls on the lock screen' : 'Needs "Display over other apps"',
       ),
       value: s.lockScreenPlayer && _granted,
-      activeTrackColor: YtmColors.brandRed,
+      activeTrackColor: skin.accent,
       onChanged: (v) {
         if (!v || _granted) {
           controller.update(s.copyWith(lockScreenPlayer: v));
@@ -385,9 +398,10 @@ class _AccountTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider).value ?? const AuthState();
+    final skin = AppSkin.of(context);
     if (!auth.signedIn) {
       return ListTile(
-        leading: const Icon(Icons.account_circle_outlined, color: YtmColors.textPrimary),
+        leading: Icon(Icons.account_circle_outlined, color: skin.textPrimary),
         title: const Text('Sign in to YouTube Music'),
         subtitle: const Text('Your library, likes and personalised recommendations'),
         onTap: () async {
@@ -401,13 +415,13 @@ class _AccountTile extends ConsumerWidget {
       children: [
         ListTile(
           leading: account == null || account.photos.isEmpty
-              ? const Icon(Icons.account_circle, color: YtmColors.textPrimary, size: 40)
+              ? Icon(Icons.account_circle, color: skin.textPrimary, size: 40)
               : YtImage(thumbnails: account.photos, size: 40, circle: true),
           title: Text(account?.name ?? 'Signed in'),
           subtitle: Text(account?.email ?? account?.handle ?? 'YouTube Music account'),
         ),
         ListTile(
-          leading: const Icon(Icons.logout, color: YtmColors.textPrimary),
+          leading: Icon(Icons.logout, color: skin.textPrimary),
           title: const Text('Sign out'),
           onTap: () async {
             await ref.read(authProvider.notifier).signOut();
@@ -425,6 +439,7 @@ class _CheckForUpdatesTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(updateProvider);
+    final skin = AppSkin.of(context);
     final subtitle = switch (state) {
       UpdateChecking() => 'Checking…',
       UpdateAvailable(:final update) => 'Version ${update.version} is available',
@@ -435,7 +450,7 @@ class _CheckForUpdatesTile extends ConsumerWidget {
       UpdateIdle() => null,
     };
     return ListTile(
-      leading: const Icon(Icons.system_update_outlined, color: YtmColors.textPrimary),
+      leading: Icon(Icons.system_update_outlined, color: skin.textPrimary),
       title: const Text('Check for updates'),
       subtitle: subtitle == null ? null : Text(subtitle),
       onTap: state is UpdateChecking
@@ -474,6 +489,6 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: YtmColors.brandRed)),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppSkin.of(context).accent)),
   );
 }

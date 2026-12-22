@@ -26,9 +26,10 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 24, YtmSizes.pagePadding, 12),
+      padding: EdgeInsets.fromLTRB(skin.pagePadding, 24, skin.pagePadding, 12),
       child: Row(
         children: [
           if (thumbnails.isNotEmpty) ...[
@@ -65,17 +66,20 @@ class MorePill extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      foregroundColor: YtmColors.textPrimary,
-      side: const BorderSide(color: Color(0x33FFFFFF)),
-      shape: const StadiumBorder(),
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-    ),
-    child: Text(label),
-  );
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: skin.textPrimary,
+        side: const BorderSide(color: Color(0x33FFFFFF)),
+        shape: const StadiumBorder(),
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      ),
+      child: Text(label),
+    );
+  }
 }
 
 /// Renders any [Section] the way YouTube Music does: card carousel, Quick-picks grid, list or mood grid.
@@ -134,18 +138,18 @@ class CardCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return SizedBox(
-      height: YtmSizes.carouselCard + 96,
+      height: skin.carouselCard + 96,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding),
+        padding: EdgeInsets.symmetric(horizontal: skin.pagePadding),
         itemCount: items.length,
         separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (context, i) {
           final item = items[i];
           final video = item is SongItem && item.isVideo;
-          // Video cards are 16:9 and as tall as the square ones.
-          return TwoRowCard(item: item, width: video ? YtmSizes.carouselCard * 16 / 9 : YtmSizes.carouselCard);
+          return TwoRowCard(item: item, width: video ? skin.carouselCard * 16 / 9 : skin.carouselCard);
         },
       ),
     );
@@ -191,13 +195,14 @@ class MoodGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     const tileWidth = 170.0;
     final columns = (moods.length / rows).ceil();
     return SizedBox(
       height: rows * 56.0,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding),
+        padding: EdgeInsets.symmetric(horizontal: skin.pagePadding),
         itemCount: columns,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, c) => Column(

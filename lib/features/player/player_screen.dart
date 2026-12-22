@@ -38,6 +38,7 @@ class PlayerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
     final artSize = (size.width - 48).clamp(200.0, size.height * 0.42);
@@ -50,19 +51,17 @@ class PlayerScreen extends ConsumerWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [tint, Color.lerp(tint, YtmColors.background, 0.75)!],
+            colors: [tint, Color.lerp(tint, skin.background, 0.75)!],
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              // Top bar: collapse, Song/Video toggle, Cast, menu.
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(
                   children: [
                     IconButton(icon: const Icon(Icons.keyboard_arrow_down, size: 30), onPressed: onCollapse),
-                    // Balances the Cast button so the toggle stays centred.
                     if (ref.watch(castStatusProvider).state != CastState.none) const SizedBox(width: 48),
                     const Spacer(),
                     _SongVideoToggle(song: song),
@@ -117,7 +116,7 @@ class PlayerScreen extends ConsumerWidget {
                                   song.artistNames,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyLarge?.copyWith(color: YtmColors.textSecondary),
+                                  style: theme.textTheme.bodyLarge?.copyWith(color: skin.textSecondary),
                                 ),
                               ),
                             ],
@@ -126,7 +125,6 @@ class PlayerScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    // Action pills sit on the left edge, like YouTube Music.
                     Align(
                       alignment: Alignment.centerLeft,
                       child: SingleChildScrollView(
@@ -183,6 +181,7 @@ class _SongVideoToggle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final handler = ref.read(audioHandlerProvider);
     final videoMode = ref.watch(videoModeProvider);
     final casting = ref.watch(castStatusProvider).connected;
@@ -204,10 +203,10 @@ class _SongVideoToggle extends ConsumerWidget {
           style: TextStyle(
             fontWeight: FontWeight.w500,
             color: selected
-                ? YtmColors.textPrimary
+                ? skin.textPrimary
                 : enabled
-                ? YtmColors.textSecondary
-                : YtmColors.textSecondary.withValues(alpha: 0.4),
+                ? skin.textSecondary
+                : skin.textSecondary.withValues(alpha: 0.4),
           ),
         ),
       ),
@@ -417,6 +416,7 @@ class _Controls extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final handler = ref.read(audioHandlerProvider);
     final queue = ref.watch(queueStateProvider).value ?? const QueueState();
     final state = ref.watch(playbackStateProvider).value;
@@ -424,14 +424,13 @@ class _Controls extends ConsumerWidget {
     final busy =
         state?.processingState == AudioProcessingState.loading ||
         state?.processingState == AudioProcessingState.buffering;
-    // After a failure Play reloads the song, so it shows as Reload.
     final failed = state?.processingState == AudioProcessingState.error;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         IconButton(
-          icon: Icon(Icons.shuffle, color: queue.shuffle ? YtmColors.textPrimary : YtmColors.textSecondary),
+          icon: Icon(Icons.shuffle, color: queue.shuffle ? skin.textPrimary : skin.textSecondary),
           onPressed: handler.toggleShuffle,
         ),
         IconButton(iconSize: 40, icon: const Icon(Icons.skip_previous), onPressed: handler.skipToPrevious),
@@ -441,7 +440,7 @@ class _Controls extends ConsumerWidget {
           child: FilledButton(
             onPressed: playing ? handler.pause : handler.play,
             style: FilledButton.styleFrom(
-              backgroundColor: YtmColors.textPrimary,
+              backgroundColor: skin.textPrimary,
               foregroundColor: Colors.black,
               shape: const CircleBorder(),
               padding: EdgeInsets.zero,
@@ -466,7 +465,7 @@ class _Controls extends ConsumerWidget {
         IconButton(
           icon: Icon(
             queue.repeat == QueueRepeatMode.one ? Icons.repeat_one : Icons.repeat,
-            color: queue.repeat == QueueRepeatMode.off ? YtmColors.textSecondary : YtmColors.textPrimary,
+            color: queue.repeat == QueueRepeatMode.off ? skin.textSecondary : skin.textPrimary,
           ),
           onPressed: handler.cycleRepeat,
         ),

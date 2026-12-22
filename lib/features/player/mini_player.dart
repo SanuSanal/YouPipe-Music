@@ -16,6 +16,7 @@ class MiniPlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final handler = ref.read(audioHandlerProvider);
     final state = ref.watch(playbackStateProvider).value;
     final playing = state?.playing ?? false;
@@ -26,11 +27,11 @@ class MiniPlayer extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Material(
-      color: YtmColors.surface,
+      color: skin.surface,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: YtmSizes.miniPlayerHeight,
+          height: skin.miniPlayerHeight,
           child: Column(
             children: [
               SongProgressBar(song: song, height: 2),
@@ -55,7 +56,7 @@ class MiniPlayer extends ConsumerWidget {
                             error ? (state?.errorMessage ?? "Can't play this song") : song.artistNames,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(color: error ? YtmColors.brandRed : null),
+                            style: theme.textTheme.bodySmall?.copyWith(color: error ? skin.accent : null),
                           ),
                         ],
                       ),
@@ -67,7 +68,6 @@ class MiniPlayer extends ConsumerWidget {
                               child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                             )
                           : IconButton(
-                              // After a failure Play reloads the song, so it shows as Reload.
                               icon: Icon(
                                 error
                                     ? Icons.refresh
@@ -101,14 +101,15 @@ class SongProgressBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final pos = ref.watch(positionProvider).value ?? Duration.zero;
     final total = ref.read(audioHandlerProvider).duration ?? song.duration ?? Duration.zero;
     final value = total.inMilliseconds == 0 ? 0.0 : pos.inMilliseconds / total.inMilliseconds;
     return LinearProgressIndicator(
       value: value.clamp(0.0, 1.0),
       minHeight: height,
-      color: YtmColors.textPrimary,
-      backgroundColor: YtmColors.progressTrack,
+      color: skin.textPrimary,
+      backgroundColor: skin.progressTrack,
     );
   }
 }

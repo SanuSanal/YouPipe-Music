@@ -34,6 +34,7 @@ class ResponsiveListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     // `select`: a row rebuilds only when its own song starts/stops playing or finishes downloading.
     final isCurrent = item is SongItem && ref.watch(currentSongProvider.select((s) => s?.videoId == item.id));
     final downloaded = item is SongItem && ref.watch(downloadedIdsProvider.select((ids) => ids.contains(item.id)));
@@ -44,7 +45,7 @@ class ResponsiveListTile extends ConsumerWidget {
       leading = SizedBox(
         width: 32,
         child: isCurrent
-            ? const Icon(Icons.graphic_eq, color: YtmColors.textPrimary, size: 20)
+            ? Icon(Icons.graphic_eq, color: skin.textPrimary, size: 20)
             : Text('$index', textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
       );
     } else {
@@ -53,14 +54,14 @@ class ResponsiveListTile extends ConsumerWidget {
         children: [
           YtImage(
             thumbnails: item.thumbnails,
-            size: YtmSizes.listThumb,
+            size: skin.listThumb,
             circle: item is ArtistItem,
             fallbackIcon: item is ArtistItem ? Icons.person : Icons.music_note,
           ),
           if (isCurrent)
             Container(
-              width: YtmSizes.listThumb,
-              height: YtmSizes.listThumb,
+              width: skin.listThumb,
+              height: skin.listThumb,
               decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(4)),
               child: const Icon(Icons.graphic_eq, color: Colors.white),
             ),
@@ -77,7 +78,7 @@ class ResponsiveListTile extends ConsumerWidget {
       onTap: onTap ?? () => openItem(context, ref, item),
       onLongPress: showMenu ? () => showItemMenu(context, ref, item) : null,
       child: Padding(
-        padding: const EdgeInsets.only(left: YtmSizes.pagePadding, top: 8, bottom: 8),
+        padding: EdgeInsets.only(left: skin.pagePadding, top: 8, bottom: 8),
         child: Row(
           children: [
             leading,
@@ -92,9 +93,9 @@ class ResponsiveListTile extends ConsumerWidget {
                     Row(
                       children: [
                         if (downloaded)
-                          const Padding(
-                            padding: EdgeInsets.only(right: 4),
-                            child: Icon(Icons.download_done, size: 16, color: YtmColors.textSecondary),
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Icon(Icons.download_done, size: 16, color: skin.textSecondary),
                           ),
                         if (explicit) const ExplicitBadge(),
                         Expanded(
@@ -115,11 +116,11 @@ class ResponsiveListTile extends ConsumerWidget {
             if (showMenu)
               IconButton(
                 icon: const Icon(Icons.more_vert),
-                color: YtmColors.textPrimary,
+                color: skin.textPrimary,
                 onPressed: () => showItemMenu(context, ref, item),
               )
             else
-              const SizedBox(width: YtmSizes.pagePadding),
+              SizedBox(width: skin.pagePadding),
           ],
         ),
       ),
@@ -131,41 +132,46 @@ class ExplicitBadge extends StatelessWidget {
   const ExplicitBadge({super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(right: 4),
-    padding: const EdgeInsets.symmetric(horizontal: 3),
-    decoration: BoxDecoration(color: YtmColors.textSecondary, borderRadius: BorderRadius.circular(2)),
-    child: const Text(
-      'E',
-      style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.w700),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return Container(
+      margin: const EdgeInsets.only(right: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(color: skin.textSecondary, borderRadius: BorderRadius.circular(2)),
+      child: const Text(
+        'E',
+        style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
 }
 
 /// YouTube Music's carousel card (`musicTwoRowItemRenderer`).
 class TwoRowCard extends ConsumerWidget {
-  const TwoRowCard({super.key, required this.item, this.width = YtmSizes.carouselCard});
+  const TwoRowCard({super.key, required this.item, this.width});
 
   final YTItem item;
-  final double width;
+  final double? width;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
+    final effectiveWidth = width ?? skin.carouselCard;
     final theme = Theme.of(context);
     final isArtist = item is ArtistItem;
     final isVideo = item is SongItem && (item as SongItem).isVideo;
     return InkWell(
       onTap: () => openItem(context, ref, item),
       onLongPress: () => showItemMenu(context, ref, item),
-      borderRadius: BorderRadius.circular(YtmSizes.cardRadius),
+      borderRadius: BorderRadius.circular(skin.cardRadius),
       child: SizedBox(
-        width: width,
+        width: effectiveWidth,
         child: Column(
           crossAxisAlignment: isArtist ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: [
             YtImage(
               thumbnails: item.thumbnails,
-              size: width,
+              size: effectiveWidth,
               aspectRatio: isVideo ? 16 / 9 : 1,
               circle: isArtist,
               fallbackIcon: isArtist ? Icons.person : Icons.album,
@@ -202,18 +208,19 @@ class MoodTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     return SizedBox(
       width: width,
       height: 48,
       child: Material(
-        color: YtmColors.surface,
-        borderRadius: BorderRadius.circular(YtmSizes.cardRadius),
+        color: skin.surface,
+        borderRadius: BorderRadius.circular(skin.cardRadius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => openBrowse(context, ref, mood.endpoint, title: mood.title),
           child: Row(
             children: [
-              Container(width: 6, color: mood.color == null ? YtmColors.textSecondary : Color(mood.color!)),
+              Container(width: 6, color: mood.color == null ? skin.textSecondary : Color(mood.color!)),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

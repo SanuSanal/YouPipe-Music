@@ -56,7 +56,6 @@ class _VideoFullscreenState extends ConsumerState<_VideoFullscreen> {
     super.dispose();
   }
 
-  /// Controls fade out after 3 s while playing, as on YouTube.
   void _scheduleHide() {
     _hide?.cancel();
     _hide = Timer(const Duration(seconds: 3), () {
@@ -71,7 +70,7 @@ class _VideoFullscreenState extends ConsumerState<_VideoFullscreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Video mode ended (casting started, or the song has no video): leave full screen.
+    final skin = AppSkin.of(context);
     ref.listen(videoModeProvider, (_, on) {
       if (!on) Navigator.of(context).pop();
     });
@@ -133,7 +132,7 @@ class _VideoFullscreenState extends ConsumerState<_VideoFullscreen> {
                                         song?.artistNames ?? '',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodyMedium?.copyWith(color: YtmColors.textSecondary),
+                                        style: theme.textTheme.bodyMedium?.copyWith(color: skin.textSecondary),
                                       ),
                                     ],
                                   ),

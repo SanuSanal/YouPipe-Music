@@ -109,13 +109,14 @@ class _Suggestions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     if (input.trim().isEmpty) {
       final history = ref.watch(searchHistoryProvider).value ?? const [];
       return ListView(
         children: [
           for (final q in history)
             ListTile(
-              leading: const Icon(Icons.history, color: YtmColors.textPrimary),
+              leading: Icon(Icons.history, color: skin.textPrimary),
               title: Text(q),
               trailing: IconButton(
                 icon: const Icon(Icons.close, size: 20),
@@ -132,7 +133,7 @@ class _Suggestions extends ConsumerWidget {
       children: [
         for (final q in suggestions.queries)
           ListTile(
-            leading: const Icon(Icons.search, color: YtmColors.textPrimary),
+            leading: Icon(Icons.search, color: skin.textPrimary),
             title: _Highlighted(text: q, input: input.trim()),
             trailing: IconButton(icon: const Icon(Icons.north_west, size: 20), onPressed: () => onFill(q)),
             onTap: () => onSubmit(q),
@@ -153,6 +154,7 @@ class _Highlighted extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final lower = text.toLowerCase();
     final prefix = lower.startsWith(input.toLowerCase()) ? input.length : 0;
     return Text.rich(
@@ -160,7 +162,7 @@ class _Highlighted extends StatelessWidget {
         children: [
           TextSpan(
             text: text.substring(0, prefix),
-            style: const TextStyle(color: YtmColors.textSecondary),
+            style: TextStyle(color: skin.textSecondary),
           ),
           TextSpan(
             text: text.substring(prefix),
@@ -181,6 +183,7 @@ class _Results extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final key = (query: query, filter: filter);
     final results = ref.watch(searchResultsProvider(key));
     return Column(
@@ -189,7 +192,7 @@ class _Results extends ConsumerWidget {
           height: 52,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 6, YtmSizes.pagePadding, 10),
+            padding: EdgeInsets.fromLTRB(skin.pagePadding, 6, skin.pagePadding, 10),
             children: [
               for (final f in SearchFilter.values)
                 Padding(
@@ -241,12 +244,13 @@ class _TopResultCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final theme = Theme.of(context);
     final actions = ref.read(playerActionsProvider);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 4, YtmSizes.pagePadding, 12),
+      padding: EdgeInsets.fromLTRB(skin.pagePadding, 4, skin.pagePadding, 12),
       child: Material(
-        color: YtmColors.surface,
+        color: skin.surface,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -281,7 +285,7 @@ class _TopResultCard extends ConsumerWidget {
                   Expanded(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: YtmColors.textPrimary,
+                        backgroundColor: skin.textPrimary,
                         foregroundColor: Colors.black,
                         shape: const StadiumBorder(),
                       ),
@@ -307,7 +311,7 @@ class _TopResultCard extends ConsumerWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: YtmColors.textPrimary,
+                        foregroundColor: skin.textPrimary,
                         side: const BorderSide(color: Color(0x33FFFFFF)),
                         shape: const StadiumBorder(),
                       ),

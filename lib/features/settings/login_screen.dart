@@ -50,13 +50,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sign in'),
         bottom: _progress < 100
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(2),
-                child: LinearProgressIndicator(value: _progress / 100, minHeight: 2, color: YtmColors.brandRed),
+                child: LinearProgressIndicator(value: _progress / 100, minHeight: 2, color: skin.accent),
               )
             : null,
       ),

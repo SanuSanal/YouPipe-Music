@@ -12,11 +12,12 @@ class CastButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final status = ref.watch(castStatusProvider);
     if (status.state == CastState.none) return const SizedBox.shrink();
     return IconButton(
       tooltip: status.connected ? 'Casting to ${status.device ?? 'a device'}' : 'Cast',
-      icon: Icon(status.connected ? Icons.cast_connected : Icons.cast, color: YtmColors.textPrimary),
+      icon: Icon(status.connected ? Icons.cast_connected : Icons.cast, color: skin.textPrimary),
       onPressed: () => showCastSheet(context),
     );
   }
@@ -28,6 +29,7 @@ class CastingLabel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final status = ref.watch(castStatusProvider);
     if (!status.connected) return const SizedBox.shrink();
     return Padding(
@@ -35,7 +37,7 @@ class CastingLabel extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.cast_connected, size: 16, color: YtmColors.textSecondary),
+          Icon(Icons.cast_connected, size: 16, color: skin.textSecondary),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -76,6 +78,7 @@ class _CastSheetState extends ConsumerState<_CastSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final cast = ref.watch(castControllerProvider);
     final status = ref.watch(castStatusProvider);
     final theme = Theme.of(context);
@@ -97,11 +100,11 @@ class _CastSheetState extends ConsumerState<_CastSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      const Icon(Icons.volume_down, color: YtmColors.textSecondary),
+                      Icon(Icons.volume_down, color: skin.textSecondary),
                       Expanded(
                         child: Slider(value: status.volume.clamp(0.0, 1.0), onChanged: cast.setVolume),
                       ),
-                      const Icon(Icons.volume_up, color: YtmColors.textSecondary),
+                      Icon(Icons.volume_up, color: skin.textSecondary),
                     ],
                   ),
                 ),
@@ -110,7 +113,7 @@ class _CastSheetState extends ConsumerState<_CastSheet> {
                 ListTile(
                   leading: Icon(
                     device.kind == CastKind.chromecast ? Icons.cast : Icons.tv,
-                    color: device == connected ? YtmColors.brandRed : YtmColors.textPrimary,
+                    color: device == connected ? skin.accent : skin.textPrimary,
                   ),
                   title: Text(device.name),
                   subtitle: Text(

@@ -40,12 +40,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final liked = ref.watch(likedSongsProvider).value ?? const [];
     final local = ref.watch(localPlaylistsProvider).value ?? const <LocalPlaylistSummary>[];
     final playlists = ref.watch(savedPlaylistsProvider).value ?? const <PlaylistItem>[];
     final albums = ref.watch(savedAlbumsProvider).value ?? const <AlbumItem>[];
     final artists = ref.watch(savedArtistsProvider).value ?? const <ArtistItem>[];
-    // Signed in: the YouTube Music library joins the local one (local items win on duplicates).
     List<T> account<T extends YTItem>(LibraryPage page, List<T> local) {
       final ids = local.map((e) => e.id).toSet();
       return (ref.watch(accountLibraryProvider(page)).value ?? const [])
@@ -87,24 +87,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     return Scaffold(
       body: RefreshIndicator(
-        color: YtmColors.textPrimary,
-        backgroundColor: YtmColors.surface,
+        color: skin.textPrimary,
+        backgroundColor: skin.surface,
         onRefresh: () async => ref.invalidate(accountLibraryProvider),
         child: CustomScrollView(
           slivers: [
-            const SliverAppBar(
+            SliverAppBar(
               floating: true,
               snap: true,
-              titleSpacing: YtmSizes.pagePadding,
-              title: YouPipeWordmark(),
-              actions: [TopBarActions()],
+              titleSpacing: skin.pagePadding,
+              title: const YouPipeWordmark(),
+              actions: const [TopBarActions()],
             ),
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 52,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 6, YtmSizes.pagePadding, 10),
+                  padding: EdgeInsets.fromLTRB(skin.pagePadding, 6, skin.pagePadding, 10),
                   children: [
                     if (_filter != null)
                       Padding(
@@ -127,13 +127,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding - 8),
+                padding: EdgeInsets.symmetric(horizontal: skin.pagePadding - 8),
                 child: Row(
                   children: [
                     TextButton.icon(
                       onPressed: null,
-                      icon: const Icon(Icons.sort, color: YtmColors.textPrimary, size: 20),
-                      label: const Text('Recent activity', style: TextStyle(color: YtmColors.textPrimary)),
+                      icon: Icon(Icons.sort, color: skin.textPrimary, size: 20),
+                      label: Text('Recent activity', style: TextStyle(color: skin.textPrimary)),
                     ),
                     const Spacer(),
                     if (_filter == null || _filter == LibraryFilter.playlists)
@@ -182,7 +182,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               )
             else if (_grid)
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding),
+                padding: EdgeInsets.symmetric(horizontal: skin.pagePadding),
                 sliver: SliverGrid.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 200,
@@ -249,10 +249,11 @@ class _Entry {
   }
 
   Widget buildRow(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     if (item != null) return ResponsiveListTile(item: item!);
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding, vertical: 2),
-      leading: _art(YtmSizes.listThumb),
+      contentPadding: EdgeInsets.symmetric(horizontal: skin.pagePadding, vertical: 2),
+      leading: _art(skin.listThumb),
       title: Text(title, style: Theme.of(context).textTheme.titleMedium),
       subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
       onTap: onTap,

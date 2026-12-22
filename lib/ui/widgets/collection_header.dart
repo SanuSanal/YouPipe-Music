@@ -18,11 +18,20 @@ class ArtworkTint extends StatefulWidget {
 
 class _ArtworkTintState extends State<ArtworkTint> {
   static final _cache = <String, Color>{};
-  Color _tint = YtmColors.surface;
+  late Color _tint;
 
   @override
   void initState() {
     super.initState();
+    _tint = const Color(0xFF212121);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tint == const Color(0xFF212121) && !_cache.containsKey(widget.url)) {
+      _tint = AppSkin.of(context).surface;
+    }
     _load();
   }
 
@@ -105,10 +114,11 @@ class CollectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final theme = Theme.of(context);
     final artSize = (MediaQuery.sizeOf(context).width * 0.62).clamp(160.0, 320.0);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding),
+      padding: EdgeInsets.symmetric(horizontal: skin.pagePadding),
       child: Column(
         children: [
           const SizedBox(height: 8),
@@ -159,7 +169,7 @@ class CollectionHeader extends StatelessWidget {
                 child: FilledButton(
                   onPressed: onPlay,
                   style: FilledButton.styleFrom(
-                    backgroundColor: YtmColors.textPrimary,
+                    backgroundColor: skin.textPrimary,
                     foregroundColor: Colors.black,
                     shape: const CircleBorder(),
                     padding: EdgeInsets.zero,
@@ -196,16 +206,19 @@ class _RoundAction extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton.filled(
-    onPressed: onPressed,
-    style: IconButton.styleFrom(
-      backgroundColor: const Color(0x1AFFFFFF),
-      foregroundColor: YtmColors.textPrimary,
-      disabledBackgroundColor: const Color(0x0DFFFFFF),
-      fixedSize: const Size(44, 44),
-    ),
-    icon: Icon(icon, size: 22),
-  );
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return IconButton.filled(
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: const Color(0x1AFFFFFF),
+        foregroundColor: skin.textPrimary,
+        disabledBackgroundColor: const Color(0x0DFFFFFF),
+        fixedSize: const Size(44, 44),
+      ),
+      icon: Icon(icon, size: 22),
+    );
+  }
 }
 
 class ExpandableText extends StatefulWidget {
@@ -275,12 +288,12 @@ class _TintedPageState extends State<TintedPage> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return ArtworkTint(
       url: widget.artworkUrl,
       builder: (context, tint) => Scaffold(
         body: Stack(
           children: [
-            // The gradient scrolls away with the header.
             ListenableBuilder(
               listenable: _scroll,
               builder: (context, _) => Transform.translate(
@@ -291,7 +304,7 @@ class _TintedPageState extends State<TintedPage> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [tint, YtmColors.background],
+                      colors: [tint, skin.background],
                     ),
                   ),
                 ),
@@ -303,7 +316,6 @@ class _TintedPageState extends State<TintedPage> {
                 ListenableBuilder(
                   listenable: _scroll,
                   builder: (context, _) {
-                    // Solid bar with the title once the header has scrolled under it.
                     final solid = (_offset / 120).clamp(0.0, 1.0);
                     final showTitle = _offset > widget.titleRevealOffset;
                     return SliverAppBar(

@@ -13,16 +13,39 @@
 - **One exception:** the opt-in lock screen player ([lockscreen.md](lockscreen.md)). YTM has no custom lock screen.
 - **Never ship** YouTube's logos, the play-triangle mark or the YouTube Sans font. Use Roboto and Material icons.
 
-## Theme (`lib/ui/theme/ytm_theme.dart`)
+## Theme / skin system (`lib/ui/theme/app_skin.dart`)
 
-- **Dark only.**
-- `YtmColors`:
-  - Background `#030303`, surface `#212121`, elevated `#2A2A2A`, nav bar `#0F0F0F`.
-  - Text white and `#AAAAAA`; brand red `#FF0000`.
-  - Chips are 10% white, or white with black text when selected.
-- `YtmSizes`: page padding 16, carousel card 160, list thumbnail 48, mini player 64, nav bar 64.
+The app supports switchable UI skins. Each skin is an `AppSkin` instance holding every design token (colors, sizes, radii). The active skin is provided to the widget tree via `SkinScope` (an `InheritedWidget` wrapper in `main.dart`) and accessed with `AppSkin.of(context)`.
+
+- **Skins:** `SkinId.ytm` (default, matches YouTube Music) and `SkinId.spotify` (Spotify-inspired palette).
+- **Persistence:** the chosen skin is stored in `AppSettings.skin` (SharedPreferences via `settingsProvider`). The picker lives in Settings → Appearance.
+- **Theme integration:** each `AppSkin` has a `buildTheme()` method that returns a `ThemeData` matching its tokens. `MaterialApp` uses `skin.buildTheme()`.
+- **Re-export:** `ytm_theme.dart` re-exports `app_skin.dart`, so existing `import 'ytm_theme.dart'` lines keep working.
+
+### Token reference (YTM skin)
+
+| Token | Value | Notes |
+|---|---|---|
+| `background` | `#030303` | Main scaffold |
+| `surface` | `#212121` | Cards, mini player |
+| `elevated` | `#2A2A2A` | Raised surfaces |
+| `navBar` | `#0F0F0F` | Bottom nav |
+| `textPrimary` | white | |
+| `textSecondary` | `#AAAAAA` | |
+| `accent` | `#FF0000` | Was `brandRed` — dismiss swipe, error highlights, switches/sliders |
+| `chip` / `chipSelected` | 10% white / white | Chip fills |
+| `chipRadius` | 8 | |
+| `divider` / `progressTrack` | 20% white / 30% white | |
+| `pagePadding` | 16 | Screen horizontal inset |
+| `cardRadius` | 4 | Default image corner radius |
+| `carouselCard` | 160 | Card width in carousels |
+| `listThumb` | 48 | Thumbnail in list rows |
+| `miniPlayerHeight` | 64 | |
+| `navBarHeight` | 64 | |
+
 - **Toasts** are dark floating cards: `elevated` background, white text, 8dp radius (`snackBarTheme`).
-- **Use the tokens.** Don't hard-code new colours.
+- **Use the tokens.** Always use `AppSkin.of(context).*` — never hard-code colours or sizes that a skin defines.
+- **Adding a new skin:** add a `SkinId` variant, a `static const AppSkin` with its tokens, a case in `AppSkin.of` lookup, and the picker shows it automatically.
 
 ## Navigation (`lib/ui/router.dart`, `lib/ui/navigation.dart`)
 

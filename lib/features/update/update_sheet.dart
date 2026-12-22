@@ -23,6 +23,7 @@ class _UpdateSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final state = ref.watch(updateProvider);
     final controller = ref.read(updateProvider.notifier);
     final theme = Theme.of(context);
@@ -47,20 +48,20 @@ class _UpdateSheet extends ConsumerWidget {
               await controller.skip(update);
               if (context.mounted) Navigator.of(context).pop();
             },
-            style: TextButton.styleFrom(foregroundColor: YtmColors.textSecondary),
+            style: TextButton.styleFrom(foregroundColor: skin.textSecondary),
             child: const Text('Skip this version'),
           ),
           const Spacer(),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            style: TextButton.styleFrom(foregroundColor: YtmColors.textPrimary),
+            style: TextButton.styleFrom(foregroundColor: skin.textPrimary),
             child: const Text('Later'),
           ),
           const SizedBox(width: 8),
           FilledButton(
             onPressed: () => controller.downloadAndInstall(update),
             style: FilledButton.styleFrom(
-              backgroundColor: YtmColors.textPrimary,
+              backgroundColor: skin.textPrimary,
               foregroundColor: Colors.black,
               shape: const StadiumBorder(),
             ),
@@ -92,7 +93,7 @@ class _UpdateSheet extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () => ref.read(updaterProvider).openUrl(update.release.pageUrl),
-              style: TextButton.styleFrom(foregroundColor: YtmColors.textSecondary, padding: EdgeInsets.zero),
+              style: TextButton.styleFrom(foregroundColor: skin.textSecondary, padding: EdgeInsets.zero),
               child: const Text('Full release notes'),
             ),
           ),
@@ -112,29 +113,32 @@ class _Progress extends StatelessWidget {
   final VoidCallback? onCancel;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      LinearProgressIndicator(
-        value: value,
-        color: YtmColors.brandRed,
-        backgroundColor: YtmColors.progressTrack,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
-          if (onCancel != null)
-            TextButton(
-              onPressed: onCancel,
-              style: TextButton.styleFrom(foregroundColor: YtmColors.textPrimary),
-              child: const Text('Cancel'),
-            ),
-        ],
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LinearProgressIndicator(
+          value: value,
+          color: skin.accent,
+          backgroundColor: skin.progressTrack,
+          borderRadius: BorderRadius.circular(2),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
+            if (onCancel != null)
+              TextButton(
+                onPressed: onCancel,
+                style: TextButton.styleFrom(foregroundColor: skin.textPrimary),
+                child: const Text('Cancel'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _Failure extends StatelessWidget {
@@ -156,18 +160,19 @@ class _Failure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final reinstall = error.code == 'SIGNATURE_MISMATCH' || error.code == 'DOWNGRADE';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(_message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: YtmColors.textPrimary)),
+        Text(_message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: skin.textPrimary)),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerRight,
           child: FilledButton(
             onPressed: reinstall ? onOpenReleases : onRetry,
             style: FilledButton.styleFrom(
-              backgroundColor: YtmColors.textPrimary,
+              backgroundColor: skin.textPrimary,
               foregroundColor: Colors.black,
               shape: const StadiumBorder(),
             ),

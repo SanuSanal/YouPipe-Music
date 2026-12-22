@@ -46,26 +46,29 @@ Future<void> showQueueSheet(BuildContext context, {int initialTab = 0}) {
     useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (context) => SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.88,
-      child: DefaultTabController(
-        length: _tabs.length,
-        initialIndex: initialTab,
-        child: Column(
-          children: [
-            TabBar(
-              tabs: [for (final t in _tabs) Tab(text: t)],
-              indicatorColor: YtmColors.textPrimary,
-              labelColor: YtmColors.textPrimary,
-              unselectedLabelColor: YtmColors.textSecondary,
-              dividerColor: YtmColors.divider,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.6),
-            ),
-            const Expanded(child: TabBarView(children: [_UpNextTab(), LyricsView(), _RelatedTab()])),
-          ],
+    builder: (context) {
+      final skin = AppSkin.of(context);
+      return SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.88,
+        child: DefaultTabController(
+          length: _tabs.length,
+          initialIndex: initialTab,
+          child: Column(
+            children: [
+              TabBar(
+                tabs: [for (final t in _tabs) Tab(text: t)],
+                indicatorColor: skin.textPrimary,
+                labelColor: skin.textPrimary,
+                unselectedLabelColor: skin.textSecondary,
+                dividerColor: skin.divider,
+                labelStyle: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.6),
+              ),
+              const Expanded(child: TabBarView(children: [_UpNextTab(), LyricsView(), _RelatedTab()])),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -74,6 +77,7 @@ class _UpNextTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final q = ref.watch(queueStateProvider).value ?? const QueueState();
     final handler = ref.read(audioHandlerProvider);
     final theme = Theme.of(context);
@@ -97,7 +101,7 @@ class _UpNextTab extends ConsumerWidget {
               ),
               IconButton(
                 tooltip: 'Shuffle',
-                icon: Icon(Icons.shuffle, color: q.shuffle ? YtmColors.textPrimary : YtmColors.textSecondary),
+                icon: Icon(Icons.shuffle, color: q.shuffle ? skin.textPrimary : skin.textSecondary),
                 onPressed: handler.toggleShuffle,
               ),
             ],
@@ -116,7 +120,7 @@ class _UpNextTab extends ConsumerWidget {
                 direction: current ? DismissDirection.none : DismissDirection.endToStart,
                 onDismissed: (_) => handler.removeFromQueue(i),
                 background: Container(
-                  color: YtmColors.brandRed,
+                  color: skin.accent,
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: 24),
                   child: const Icon(Icons.delete_outline),

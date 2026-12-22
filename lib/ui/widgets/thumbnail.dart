@@ -13,7 +13,7 @@ class YtImage extends StatelessWidget {
     required this.thumbnails,
     required this.size,
     this.circle = false,
-    this.radius = YtmSizes.cardRadius,
+    this.radius,
     this.aspectRatio = 1,
     this.fallbackIcon = Icons.music_note,
   });
@@ -23,7 +23,7 @@ class YtImage extends StatelessWidget {
     super.key,
     required this.size,
     this.circle = false,
-    this.radius = YtmSizes.cardRadius,
+    this.radius,
     this.aspectRatio = 1,
     this.fallbackIcon = Icons.music_note,
   }) : thumbnails = [if (url != null) Thumbnail(url: url, width: 544, height: 544)];
@@ -33,18 +33,20 @@ class YtImage extends StatelessWidget {
   /// Width in logical pixels; height follows [aspectRatio].
   final double size;
   final bool circle;
-  final double radius;
+  final double? radius;
   final double aspectRatio;
   final IconData fallbackIcon;
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    final effectiveRadius = radius ?? skin.cardRadius;
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     final url = thumbnails.best(px.clamp(60, 1200));
     final placeholder = Container(
-      color: YtmColors.surface,
+      color: skin.surface,
       alignment: Alignment.center,
-      child: Icon(fallbackIcon, color: YtmColors.textSecondary, size: size * 0.4),
+      child: Icon(fallbackIcon, color: skin.textSecondary, size: size * 0.4),
     );
     // Decode at the box's height in pixels, not the file's: fixed-size video thumbnails and saved
     // artwork are otherwise decoded at full resolution even in small rows (docs/performance.md).
@@ -59,13 +61,15 @@ class YtImage extends StatelessWidget {
             fit: BoxFit.cover,
             memCacheHeight: decodeHeight,
             fadeInDuration: const Duration(milliseconds: 150),
-            placeholder: (_, _) => Container(color: YtmColors.surface),
+            placeholder: (_, _) => Container(color: skin.surface),
             errorWidget: (_, _, _) => placeholder,
           );
     return SizedBox(
       width: size,
       height: size / aspectRatio,
-      child: circle ? ClipOval(child: image) : ClipRRect(borderRadius: BorderRadius.circular(radius), child: image),
+      child: circle
+          ? ClipOval(child: image)
+          : ClipRRect(borderRadius: BorderRadius.circular(effectiveRadius), child: image),
     );
   }
 }

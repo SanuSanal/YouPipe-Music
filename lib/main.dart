@@ -16,7 +16,7 @@ import 'player/lock_screen.dart';
 import 'player/playback_session.dart';
 import 'providers.dart';
 import 'ui/router.dart';
-import 'ui/theme/ytm_theme.dart';
+import 'ui/theme/app_skin.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -133,14 +133,22 @@ class _YouPipeAppState extends ConsumerState<YouPipeApp> with WidgetsBindingObse
     ref.watch(castControllerProvider);
     ref.watch(videoOutputProvider);
     ref.watch(playbackSessionProvider);
-    return MaterialApp.router(
-      // Short name shown by the system (recents); in-app branding stays "YouPipe Music".
-      title: 'YP Music',
-      debugShowCheckedModeBanner: false,
-      theme: buildYtmTheme(),
-      darkTheme: buildYtmTheme(),
-      themeMode: ThemeMode.dark,
-      routerConfig: _router,
+    final skin = switch (ref.watch(settingsProvider).skin) {
+      SkinId.ytm => AppSkin.ytm,
+      SkinId.spotify => AppSkin.spotify,
+    };
+    final theme = skin.buildTheme();
+    return SkinScope(
+      skin: skin,
+      child: MaterialApp.router(
+        // Short name shown by the system (recents); in-app branding stays "YouPipe Music".
+        title: 'YP Music',
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        darkTheme: theme,
+        themeMode: ThemeMode.dark,
+        routerConfig: _router,
+      ),
     );
   }
 }

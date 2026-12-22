@@ -27,10 +27,11 @@ String shareUrl(YTItem item) => switch (item) {
 void showSnack(BuildContext context, String message) {
   EdgeInsets? margin;
   if (context.widget is AppShell || context.findAncestorWidgetOfExactType<AppShell>() != null) {
+    final skin = AppSkin.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final covered = container.read(playerPanelProvider)
         ? 0.0
-        : YtmSizes.navBarHeight + (container.read(currentSongProvider) != null ? YtmSizes.miniPlayerHeight : 0);
+        : skin.navBarHeight + (container.read(currentSongProvider) != null ? skin.miniPlayerHeight : 0);
     margin = EdgeInsets.fromLTRB(8, 0, 8, covered + 8);
   }
   ScaffoldMessenger.of(context)
@@ -71,6 +72,7 @@ class _ItemMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final saved = ref.watch(isSavedProvider(item)).value ?? false;
     final actions = ref.read(playerActionsProvider);
     final account = ref.read(accountActionsProvider);
@@ -89,10 +91,16 @@ class _ItemMenu extends ConsumerWidget {
       );
     }
 
+    Widget tile(IconData icon, String label, VoidCallback onTap) => ListTile(
+      leading: Icon(icon, color: skin.textPrimary),
+      title: Text(label),
+      onTap: onTap,
+    );
+
     final tiles = <Widget>[
       if (inPlayer) ...[
         ListTile(
-          leading: const Icon(Icons.bedtime_outlined, color: YtmColors.textPrimary),
+          leading: Icon(Icons.bedtime_outlined, color: skin.textPrimary),
           title: const Text('Sleep timer'),
           subtitle: Text(sleepTimerLabel(ref)),
           onTap: () {
@@ -100,36 +108,36 @@ class _ItemMenu extends ConsumerWidget {
             showSleepTimerSheet(hostContext, ref);
           },
         ),
-        _tile(Icons.speed, 'Playback speed', () {
+        tile(Icons.speed, 'Playback speed', () {
           Navigator.of(context).pop();
           showSpeedSheet(hostContext, ref);
         }),
-        _tile(Icons.equalizer, 'Equalizer', () {
+        tile(Icons.equalizer, 'Equalizer', () {
           Navigator.of(context).pop();
           showEqualizerSheet(hostContext);
         }),
         const Divider(),
       ],
       if (item case SongItem song) ...[
-        _tile(Icons.sensors, 'Start radio', () => run(() => actions.startRadio(song))),
-        _tile(Icons.playlist_play, 'Play next', () => run(() async => actions.playNext([song]), 'Song will play next')),
-        _tile(
+        tile(Icons.sensors, 'Start radio', () => run(() => actions.startRadio(song))),
+        tile(Icons.playlist_play, 'Play next', () => run(() async => actions.playNext([song]), 'Song will play next')),
+        tile(
           Icons.queue_music,
           'Add to queue',
           () => run(() async => actions.addToQueue([song]), 'Song added to queue'),
         ),
-        _tile(
+        tile(
           saved ? Icons.thumb_up : Icons.thumb_up_outlined,
           saved ? 'Remove from liked songs' : 'Add to liked songs',
           () => run(() => account.setLiked(song, !saved), saved ? 'Removed from liked songs' : 'Added to liked songs'),
         ),
-        _tile(Icons.playlist_add, 'Save to playlist', () {
+        tile(Icons.playlist_add, 'Save to playlist', () {
           Navigator.of(context).pop();
           showSaveToPlaylist(hostContext, ref, [song]);
         }),
         if (ref.read(innerTubeProvider).signedIn &&
             (song.inLibrary ? song.libraryRemoveToken : song.libraryAddToken) != null)
-          _tile(
+          tile(
             song.inLibrary ? Icons.bookmark : Icons.bookmark_border,
             song.inLibrary ? 'Remove from library' : 'Save to library',
             () => run(
@@ -138,29 +146,29 @@ class _ItemMenu extends ConsumerWidget {
             ),
           ),
         if (downloadStatus == null || downloadStatus == DownloadStatus.failed)
-          _tile(Icons.download_outlined, 'Download', () => run(() => downloads.enqueue([song]), 'Downloading…'))
+          tile(Icons.download_outlined, 'Download', () => run(() => downloads.enqueue([song]), 'Downloading…'))
         else
-          _tile(
+          tile(
             downloadStatus == DownloadStatus.done ? Icons.download_done : Icons.downloading,
             downloadStatus == DownloadStatus.done ? 'Remove download' : 'Cancel download',
             () => run(() => downloads.remove(song.videoId), 'Download removed'),
           ),
         if (song.album != null)
-          _tile(Icons.album_outlined, 'Go to album', () {
+          tile(Icons.album_outlined, 'Go to album', () {
             Navigator.of(context).pop();
             openAlbum(hostContext, ref, song.album!.id);
           }),
         for (final artist in song.artists.where((a) => a.id != null).take(1))
-          _tile(Icons.person_outline, 'Go to artist', () {
+          tile(Icons.person_outline, 'Go to artist', () {
             Navigator.of(context).pop();
             openArtist(hostContext, ref, artist.id!);
           }),
       ],
       if (item is AlbumItem || item is PlaylistItem) ...[
         if (item case PlaylistItem(isRadio: true)) ...[
-          _tile(Icons.play_arrow, 'Play', () => run(() => actions.playEndpoint(WatchEndpoint(playlistId: item.id)))),
+          tile(Icons.play_arrow, 'Play', () => run(() => actions.playEndpoint(WatchEndpoint(playlistId: item.id)))),
         ] else ...[
-          _tile(
+          tile(
             Icons.shuffle,
             'Shuffle play',
             () => run(() async {
@@ -168,7 +176,7 @@ class _ItemMenu extends ConsumerWidget {
               await actions.playList(songs, shuffle: true, title: item.title);
             }),
           ),
-          _tile(
+          tile(
             Icons.playlist_play,
             'Play next',
             () => run(
@@ -176,7 +184,7 @@ class _ItemMenu extends ConsumerWidget {
               '${item is AlbumItem ? 'Album' : 'Playlist'} will play next',
             ),
           ),
-          _tile(
+          tile(
             Icons.queue_music,
             'Add to queue',
             () => run(
@@ -184,18 +192,18 @@ class _ItemMenu extends ConsumerWidget {
               '${item is AlbumItem ? 'Album' : 'Playlist'} added to queue',
             ),
           ),
-          _tile(
+          tile(
             saved ? Icons.library_add_check : Icons.library_add_outlined,
             saved ? 'Remove from library' : 'Save to library',
             () => run(() => account.setSaved(item, !saved), saved ? 'Removed from library' : 'Saved to library'),
           ),
-          _tile(Icons.playlist_add, 'Save to playlist', () {
+          tile(Icons.playlist_add, 'Save to playlist', () {
             Navigator.of(context).pop();
             _songsOf(ref, item).then((songs) {
               if (hostContext.mounted) showSaveToPlaylist(hostContext, ref, songs);
             });
           }),
-          _tile(
+          tile(
             Icons.download_outlined,
             'Download',
             () => run(() async => downloads.enqueue(await _songsOf(ref, item)), 'Downloading…'),
@@ -203,18 +211,18 @@ class _ItemMenu extends ConsumerWidget {
         ],
         if (item case AlbumItem(:final artists))
           for (final artist in artists.where((a) => a.id != null).take(1))
-            _tile(Icons.person_outline, 'Go to artist', () {
+            tile(Icons.person_outline, 'Go to artist', () {
               Navigator.of(context).pop();
               openArtist(hostContext, ref, artist.id!);
             }),
       ],
       if (item is ArtistItem)
-        _tile(
+        tile(
           saved ? Icons.how_to_reg : Icons.person_add_alt,
           saved ? 'Unsubscribe' : 'Subscribe',
           () => run(() => account.setSaved(item, !saved), saved ? 'Unsubscribed' : 'Subscribed'),
         ),
-      _tile(Icons.share_outlined, 'Share', () {
+      tile(Icons.share_outlined, 'Share', () {
         Navigator.of(context).pop();
         SharePlus.instance.share(ShareParams(text: shareUrl(item)));
       }),
@@ -258,12 +266,6 @@ class _ItemMenu extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _tile(IconData icon, String label, VoidCallback onTap) => ListTile(
-    leading: Icon(icon, color: YtmColors.textPrimary),
-    title: Text(label),
-    onTap: onTap,
-  );
 }
 
 /// Picks a local playlist (or creates one) and adds [songs] to it.
@@ -370,22 +372,25 @@ class _PromptDialogState extends State<_PromptDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: YtmColors.surface,
-    title: Text(widget.title),
-    content: TextField(
-      controller: _controller,
-      autofocus: true,
-      decoration: InputDecoration(
-        hintText: widget.hint,
-        border: const UnderlineInputBorder(),
-        focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: YtmColors.textPrimary)),
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return AlertDialog(
+      backgroundColor: skin.surface,
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          border: const UnderlineInputBorder(),
+          focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: skin.textPrimary)),
+        ),
+        onSubmitted: (v) => Navigator.of(context).pop(v),
       ),
-      onSubmitted: (v) => Navigator.of(context).pop(v),
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-      TextButton(onPressed: () => Navigator.of(context).pop(_controller.text), child: const Text('Save')),
-    ],
-  );
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(_controller.text), child: const Text('Save')),
+      ],
+    );
+  }
 }

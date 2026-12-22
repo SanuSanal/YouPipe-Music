@@ -38,6 +38,7 @@ class _ArtistView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final artist = page.artist;
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
@@ -48,11 +49,10 @@ class _ArtistView extends ConsumerWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // Full-bleed image that collapses into a solid bar; the name shrinks into the toolbar.
           SliverAppBar(
             pinned: true,
             expandedHeight: width - topInset,
-            backgroundColor: YtmColors.background,
+            backgroundColor: skin.background,
             actions: [
               IconButton(icon: const Icon(Icons.more_vert), onPressed: () => showItemMenu(context, ref, artist)),
             ],
@@ -79,8 +79,8 @@ class _ArtistView extends ConsumerWidget {
                         colors: [
                           Colors.black45,
                           Colors.transparent,
-                          YtmColors.background.withValues(alpha: 0.6),
-                          YtmColors.background,
+                          skin.background.withValues(alpha: 0.6),
+                          skin.background,
                         ],
                       ),
                     ),
@@ -91,7 +91,7 @@ class _ArtistView extends ConsumerWidget {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding),
+              padding: EdgeInsets.symmetric(horizontal: skin.pagePadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -112,7 +112,7 @@ class _ArtistView extends ConsumerWidget {
                           showSnack(context, subscribed ? 'Unsubscribed' : 'Subscribed');
                         },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: subscribed ? YtmColors.textSecondary : YtmColors.textPrimary,
+                          foregroundColor: subscribed ? skin.textSecondary : skin.textPrimary,
                           backgroundColor: subscribed ? Colors.transparent : const Color(0x1AFFFFFF),
                           side: BorderSide(color: subscribed ? const Color(0x33FFFFFF) : Colors.transparent),
                           shape: const StadiumBorder(),
@@ -129,7 +129,7 @@ class _ArtistView extends ConsumerWidget {
                           child: FilledButton.icon(
                             onPressed: () => actions.playEndpoint(page.shuffleEndpoint!, title: artist.title),
                             style: FilledButton.styleFrom(
-                              backgroundColor: YtmColors.textPrimary,
+                              backgroundColor: skin.textPrimary,
                               foregroundColor: Colors.black,
                               shape: const StadiumBorder(),
                             ),
@@ -143,7 +143,7 @@ class _ArtistView extends ConsumerWidget {
                           child: OutlinedButton.icon(
                             onPressed: () => actions.playEndpoint(page.radioEndpoint!, title: '${artist.title} Mix'),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: YtmColors.textPrimary,
+                              foregroundColor: skin.textPrimary,
                               side: const BorderSide(color: Color(0x33FFFFFF)),
                               shape: const StadiumBorder(),
                             ),
@@ -164,7 +164,7 @@ class _ArtistView extends ConsumerWidget {
           if (page.description != null)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 24, YtmSizes.pagePadding, 0),
+                padding: EdgeInsets.fromLTRB(skin.pagePadding, 24, skin.pagePadding, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

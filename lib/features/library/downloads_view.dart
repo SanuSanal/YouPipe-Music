@@ -17,6 +17,7 @@ class DownloadsSliver extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final entries = ref.watch(downloadsProvider).value ?? const <DownloadEntry>[];
     if (entries.isEmpty) {
       return const SliverFillRemaining(
@@ -40,7 +41,7 @@ class DownloadsSliver extends ConsumerWidget {
       itemBuilder: (context, i) {
         if (i == 0) {
           return Padding(
-            padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 4, YtmSizes.pagePadding, 8),
+            padding: EdgeInsets.fromLTRB(skin.pagePadding, 4, skin.pagePadding, 8),
             child: Text(
               '${songCount(done.length)} • ${_size(totalBytes)}',
               style: Theme.of(context).textTheme.bodyMedium,
@@ -52,7 +53,7 @@ class DownloadsSliver extends ConsumerWidget {
           DownloadStatus.done => null,
           DownloadStatus.failed => IconButton(
             tooltip: 'Retry',
-            icon: const Icon(Icons.refresh, color: YtmColors.brandRed),
+            icon: Icon(Icons.refresh, color: skin.accent),
             onPressed: () => manager.retry(e.song),
           ),
           _ => SizedBox(

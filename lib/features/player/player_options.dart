@@ -32,6 +32,7 @@ Future<void> showSleepTimerSheet(BuildContext context, WidgetRef ref) {
     builder: (sheet) => SafeArea(
       child: Consumer(
         builder: (sheet, ref, _) {
+          final skin = AppSkin.of(sheet);
           final active = ref.watch(sleepTimerProvider).value;
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -61,7 +62,7 @@ Future<void> showSleepTimerSheet(BuildContext context, WidgetRef ref) {
               ),
               if (active != null)
                 ListTile(
-                  leading: const Icon(Icons.timer_off_outlined, color: YtmColors.textPrimary),
+                  leading: Icon(Icons.timer_off_outlined, color: skin.textPrimary),
                   title: const Text('Turn off timer'),
                   subtitle: Text(active.endOfSong ? 'End of song' : _remaining(active.endsAt!)),
                   onTap: () {
@@ -167,6 +168,7 @@ class _EqualizerSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final fx = ref.watch(audioEffectsProvider);
     final controller = ref.read(audioEffectsProvider.notifier);
     final theme = Theme.of(context);
@@ -184,7 +186,7 @@ class _EqualizerSheet extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(child: Text('Equalizer', style: theme.textTheme.titleLarge)),
-                  Switch(value: fx.eqEnabled, activeTrackColor: YtmColors.brandRed, onChanged: controller.setEnabled),
+                  Switch(value: fx.eqEnabled, activeTrackColor: skin.accent, onChanged: controller.setEnabled),
                 ],
               ),
               if (eq == null)
@@ -209,11 +211,11 @@ class _EqualizerSheet extends ConsumerWidget {
                             label: Text(name),
                             selected: fx.preset == name,
                             showCheckmark: false,
-                            selectedColor: YtmColors.chipSelected,
-                            backgroundColor: YtmColors.chip,
+                            selectedColor: skin.chipSelected,
+                            backgroundColor: skin.chip,
                             side: BorderSide.none,
                             labelStyle: TextStyle(
-                              color: fx.preset == name ? Colors.black : YtmColors.textPrimary,
+                              color: fx.preset == name ? Colors.black : skin.textPrimary,
                               fontWeight: FontWeight.w500,
                             ),
                             onSelected: (_) {
@@ -249,7 +251,7 @@ class _EqualizerSheet extends ConsumerWidget {
                                     value: gainOf(i),
                                     min: eq.minDb,
                                     max: eq.maxDb,
-                                    activeColor: fx.eqEnabled ? YtmColors.brandRed : YtmColors.textSecondary,
+                                    activeColor: fx.eqEnabled ? skin.accent : skin.textSecondary,
                                     onChanged: (v) => controller.setBandGain(i, v, bands: eq.bandHz.length),
                                     onChangeEnd: (_) {
                                       if (!fx.eqEnabled) controller.setEnabled(true);
@@ -275,7 +277,7 @@ class _EqualizerSheet extends ConsumerWidget {
                       value: fx.loudnessDb,
                       max: 10,
                       divisions: 10,
-                      activeColor: YtmColors.brandRed,
+                      activeColor: skin.accent,
                       onChanged: (v) => controller.setLoudness(v),
                     ),
                   ),
@@ -287,7 +289,7 @@ class _EqualizerSheet extends ConsumerWidget {
               ),
               Text(
                 'Boosting can distort loud songs.',
-                style: theme.textTheme.bodySmall?.copyWith(color: YtmColors.textSecondary.withValues(alpha: 0.8)),
+                style: theme.textTheme.bodySmall?.copyWith(color: skin.textSecondary.withValues(alpha: 0.8)),
               ),
               SizedBox(height: math.max(0, MediaQuery.viewInsetsOf(context).bottom)),
             ],

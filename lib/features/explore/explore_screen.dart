@@ -20,25 +20,26 @@ class ExploreScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final explore = ref.watch(exploreProvider);
     return Scaffold(
       body: RefreshIndicator(
-        color: YtmColors.textPrimary,
-        backgroundColor: YtmColors.surface,
+        color: skin.textPrimary,
+        backgroundColor: skin.surface,
         onRefresh: () => ref.refresh(exploreProvider.future),
         child: CustomScrollView(
           slivers: [
-            const SliverAppBar(
+            SliverAppBar(
               floating: true,
               snap: true,
-              titleSpacing: YtmSizes.pagePadding,
-              title: YouPipeWordmark(),
-              actions: [TopBarActions()],
+              titleSpacing: skin.pagePadding,
+              title: const YouPipeWordmark(),
+              actions: const [TopBarActions()],
             ),
             ...switch (explore) {
               AsyncData(:final value) => [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 8, YtmSizes.pagePadding, 0),
+                  padding: EdgeInsets.fromLTRB(skin.pagePadding, 8, skin.pagePadding, 0),
                   sliver: SliverList.separated(
                     itemCount: value.shortcuts.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -73,8 +74,9 @@ class _ShortcutButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     return Material(
-      color: YtmColors.surface,
+      color: skin.surface,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -83,7 +85,7 @@ class _ShortcutButton extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Icon(_shortcutIcon(item.title), color: YtmColors.textPrimary),
+              Icon(_shortcutIcon(item.title), color: skin.textPrimary),
               const SizedBox(width: 16),
               Text(item.title, style: Theme.of(context).textTheme.titleMedium),
             ],

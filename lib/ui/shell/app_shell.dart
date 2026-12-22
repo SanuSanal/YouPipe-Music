@@ -40,7 +40,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         PlayerNotice.songUnavailable => "This song isn't available",
       });
     });
-    // Look for a new release once the app has settled, so the check doesn't compete with startup.
     Future.delayed(const Duration(seconds: 3), () async {
       final update = await ref.read(updateProvider.notifier).checkOnLaunch();
       if (update != null && mounted) unawaited(showUpdateSheet(context, update));
@@ -62,10 +61,10 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     ref.listen(playerPanelProvider, (_, expanded) {
       _panel.animateTo(expanded ? 1 : 0, curve: Curves.easeOutCubic);
     });
-    // Record plays in the local history.
     ref.listen(currentSongProvider, (prev, next) {
       // A song brought back from the last run was recorded when it played.
       if (ref.read(audioHandlerProvider).restored) return;
@@ -76,13 +75,11 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
 
     final song = ref.watch(currentSongProvider);
     final media = MediaQuery.of(context);
-    final navHeight = YtmSizes.navBarHeight + media.padding.bottom;
-    final miniHeight = song == null ? 0.0 : YtmSizes.miniPlayerHeight;
+    final navHeight = skin.navBarHeight + media.padding.bottom;
+    final miniHeight = song == null ? 0.0 : skin.miniPlayerHeight;
 
-    // Back: collapse the expanded player first (before the router pops pages), then go to Home, then exit.
     return BackButtonListener(
       onBackButtonPressed: () async {
-        // A sheet/dialog above the shell (e.g. Up next) closes first.
         if (_panel.value == 0 || ModalRoute.of(context)?.isCurrent == false) return false;
         ref.read(playerPanelProvider.notifier).collapse();
         return true;
@@ -164,11 +161,12 @@ class _PanelContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final miniOpacity = (1 - t * 4).clamp(0.0, 1.0);
     final fullOpacity = ((t - 0.15) / 0.85).clamp(0.0, 1.0);
     return ClipRect(
       child: ColoredBox(
-        color: Color.lerp(YtmColors.surface, YtmColors.background, t)!,
+        color: Color.lerp(skin.surface, skin.background, t)!,
         child: Stack(
           children: [
             if (fullOpacity > 0)
@@ -204,13 +202,14 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     const items = [
       (Icons.home_outlined, Icons.home_filled, 'Home'),
       (Icons.explore_outlined, Icons.explore, 'Explore'),
       (Icons.library_music_outlined, Icons.library_music, 'Library'),
     ];
     return Material(
-      color: YtmColors.navBar,
+      color: skin.navBar,
       child: SafeArea(
         top: false,
         child: Row(
@@ -222,14 +221,14 @@ class _BottomNav extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(i == index ? selectedIcon : icon, color: YtmColors.textPrimary, size: 26),
+                      Icon(i == index ? selectedIcon : icon, color: skin.textPrimary, size: 26),
                       const SizedBox(height: 4),
                       Text(
                         label,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: i == index ? FontWeight.w600 : FontWeight.w400,
-                          color: i == index ? YtmColors.textPrimary : YtmColors.textSecondary,
+                          color: i == index ? skin.textPrimary : skin.textSecondary,
                         ),
                       ),
                     ],

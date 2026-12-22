@@ -37,14 +37,17 @@ class _PlainLyrics extends StatelessWidget {
   final SongLyrics lyrics;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
-    children: [
-      Text(lyrics.plain ?? '', style: _lineStyle.copyWith(fontSize: 20, color: YtmColors.textPrimary)),
-      const SizedBox(height: 24),
-      Text('Source: ${lyrics.source}', style: Theme.of(context).textTheme.bodySmall),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
+      children: [
+        Text(lyrics.plain ?? '', style: _lineStyle.copyWith(fontSize: 20, color: skin.textPrimary)),
+        const SizedBox(height: 24),
+        Text('Source: ${lyrics.source}', style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
 }
 
 class _SyncedLyrics extends ConsumerStatefulWidget {
@@ -73,8 +76,7 @@ class _SyncedLyricsState extends ConsumerState<_SyncedLyrics> {
 
   @override
   Widget build(BuildContext context) {
-    // A little lead so the line lights up as it starts, like YouTube Music. Watching only the active
-    // line (not every position tick) rebuilds the list once per line instead of several times a second.
+    final skin = AppSkin.of(context);
     final active = ref.watch(
       positionProvider.select(
         (p) => activeLineIndex(_lines, (p.value ?? Duration.zero) + const Duration(milliseconds: 250)),
@@ -116,10 +118,10 @@ class _SyncedLyricsState extends ConsumerState<_SyncedLyrics> {
                 duration: const Duration(milliseconds: 200),
                 style: _lineStyle.copyWith(
                   color: isActive
-                      ? YtmColors.textPrimary
+                      ? skin.textPrimary
                       : i < active
-                      ? YtmColors.textPrimary.withValues(alpha: 0.55)
-                      : YtmColors.textPrimary.withValues(alpha: 0.35),
+                      ? skin.textPrimary.withValues(alpha: 0.55)
+                      : skin.textPrimary.withValues(alpha: 0.35),
                 ),
                 child: Text(line.text.isEmpty ? '♪' : line.text),
               ),

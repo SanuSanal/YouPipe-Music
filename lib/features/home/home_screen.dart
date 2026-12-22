@@ -13,14 +13,15 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final home = ref.watch(homeProvider);
     final controller = ref.read(homeProvider.notifier);
     final chips = home.value?.value.chips.where((c) => c.title != 'Podcasts').toList() ?? const <HomeChip>[];
 
     return Scaffold(
       body: RefreshIndicator(
-        color: YtmColors.textPrimary,
-        backgroundColor: YtmColors.surface,
+        color: skin.textPrimary,
+        backgroundColor: skin.surface,
         onRefresh: () => ref.refresh(homeProvider.future),
         child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
@@ -29,12 +30,12 @@ class HomeScreen extends ConsumerWidget {
           },
           child: CustomScrollView(
             slivers: [
-              const SliverAppBar(
+              SliverAppBar(
                 floating: true,
                 snap: true,
-                titleSpacing: YtmSizes.pagePadding,
-                title: YouPipeWordmark(),
-                actions: [TopBarActions()],
+                titleSpacing: skin.pagePadding,
+                title: const YouPipeWordmark(),
+                actions: const [TopBarActions()],
               ),
               if (chips.isNotEmpty)
                 SliverToBoxAdapter(
@@ -75,11 +76,12 @@ class ChipsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return SizedBox(
       height: 52,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 6, YtmSizes.pagePadding, 10),
+        padding: EdgeInsets.fromLTRB(skin.pagePadding, 6, skin.pagePadding, 10),
         itemCount: chips.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
@@ -101,18 +103,19 @@ class YtChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return Material(
-      color: selected ? YtmColors.chipSelected : YtmColors.chip,
-      borderRadius: BorderRadius.circular(8),
+      color: selected ? skin.chipSelected : skin.chip,
+      borderRadius: BorderRadius.circular(skin.chipRadius),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(skin.chipRadius),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.black : YtmColors.textPrimary,
+              color: selected ? Colors.black : skin.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),

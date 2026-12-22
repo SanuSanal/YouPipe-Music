@@ -21,6 +21,7 @@ import 'player/audio_handler.dart';
 import 'player/auto_browser.dart';
 import 'player/cast.dart';
 import 'player/playback_session.dart';
+import 'ui/theme/app_skin.dart';
 import 'player/video_output.dart';
 
 // ---------------------------------------------------------------------------------------------
@@ -118,6 +119,7 @@ class AppSettings {
     this.skipNonMusic = true,
     this.autoUpdateCheck = true,
     this.lockScreenPlayer = false,
+    this.skin = SkinId.ytm,
   });
 
   final AudioQuality quality;
@@ -138,6 +140,9 @@ class AppSettings {
   /// Show the full-screen lock screen player while music plays (read natively by LockScreenLauncher.kt).
   final bool lockScreenPlayer;
 
+  /// UI skin (YouTube Music or Spotify-inspired).
+  final SkinId skin;
+
   AppSettings copyWith({
     AudioQuality? quality,
     VideoQuality? videoQuality,
@@ -148,6 +153,7 @@ class AppSettings {
     bool? skipNonMusic,
     bool? autoUpdateCheck,
     bool? lockScreenPlayer,
+    SkinId? skin,
   }) => AppSettings(
     quality: quality ?? this.quality,
     videoQuality: videoQuality ?? this.videoQuality,
@@ -158,6 +164,7 @@ class AppSettings {
     skipNonMusic: skipNonMusic ?? this.skipNonMusic,
     autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
     lockScreenPlayer: lockScreenPlayer ?? this.lockScreenPlayer,
+    skin: skin ?? this.skin,
   );
 }
 
@@ -179,6 +186,7 @@ class SettingsController extends Notifier<AppSettings> {
       skipNonMusic: p.getBool('skipNonMusic') ?? true,
       autoUpdateCheck: p.getBool('autoUpdateCheck') ?? true,
       lockScreenPlayer: p.getBool('lockScreenPlayer') ?? false,
+      skin: SkinId.values.asNameMap()[p.getString('skin')] ?? SkinId.ytm,
     );
     _apply(s);
     return s;
@@ -208,6 +216,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _prefs.setBool('skipNonMusic', s.skipNonMusic);
     await _prefs.setBool('autoUpdateCheck', s.autoUpdateCheck);
     await _prefs.setBool('lockScreenPlayer', s.lockScreenPlayer);
+    await _prefs.setString('skin', s.skin.name);
   }
 }
 

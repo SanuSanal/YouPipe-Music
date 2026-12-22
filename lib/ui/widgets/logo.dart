@@ -16,6 +16,7 @@ class YouPipeWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -27,7 +28,7 @@ class YouPipeWordmark extends StatelessWidget {
             fontSize: height * 0.78,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.6,
-            color: YtmColors.textPrimary,
+            color: skin.textPrimary,
           ),
         ),
       ],

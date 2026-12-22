@@ -19,6 +19,7 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     final offline = '$error'.contains('SocketException') || '$error'.contains('connection');
     return Center(
       child: Padding(
@@ -26,7 +27,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(offline ? Icons.wifi_off : Icons.error_outline, size: 48, color: YtmColors.textSecondary),
+            Icon(offline ? Icons.wifi_off : Icons.error_outline, size: 48, color: skin.textSecondary),
             const SizedBox(height: 16),
             Text(offline ? "You're offline" : 'Something went wrong', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -40,7 +41,7 @@ class ErrorView extends StatelessWidget {
               FilledButton(
                 onPressed: onRetry,
                 style: FilledButton.styleFrom(
-                  backgroundColor: YtmColors.textPrimary,
+                  backgroundColor: skin.textPrimary,
                   foregroundColor: Colors.black,
                   shape: const StadiumBorder(),
                 ),
@@ -62,23 +63,26 @@ class EmptyView extends StatelessWidget {
   final String? message;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 48, color: YtmColors.textSecondary),
-          const SizedBox(height: 16),
-          Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
-          if (message != null) ...[
-            const SizedBox(height: 8),
-            Text(message!, style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: skin.textSecondary),
+            const SizedBox(height: 16),
+            Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+            if (message != null) ...[
+              const SizedBox(height: 8),
+              Text(message!, style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 String songCount(int n) => n == 1 ? '1 song' : '$n songs';

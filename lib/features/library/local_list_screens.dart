@@ -79,38 +79,41 @@ class PlayShuffleBar extends StatelessWidget {
   final VoidCallback onShuffle;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(YtmSizes.pagePadding, 8, YtmSizes.pagePadding, 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: onPlay,
-            style: FilledButton.styleFrom(
-              backgroundColor: YtmColors.textPrimary,
-              foregroundColor: Colors.black,
-              shape: const StadiumBorder(),
+  Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(skin.pagePadding, 8, skin.pagePadding, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: onPlay,
+              style: FilledButton.styleFrom(
+                backgroundColor: skin.textPrimary,
+                foregroundColor: Colors.black,
+                shape: const StadiumBorder(),
+              ),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Play'),
             ),
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Play'),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: onShuffle,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: YtmColors.textPrimary,
-              side: const BorderSide(color: Color(0x33FFFFFF)),
-              shape: const StadiumBorder(),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: onShuffle,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: skin.textPrimary,
+                side: const BorderSide(color: Color(0x33FFFFFF)),
+                shape: const StadiumBorder(),
+              ),
+              icon: const Icon(Icons.shuffle),
+              label: const Text('Shuffle'),
             ),
-            icon: const Icon(Icons.shuffle),
-            label: const Text('Shuffle'),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 final _localPlaylistSongsProvider = StreamProvider.autoDispose.family<List<(int, SongItem)>, int>(
@@ -128,6 +131,7 @@ class LocalPlaylistScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final skin = AppSkin.of(context);
     final name = ref.watch(_localPlaylistNameProvider(id)).value ?? '';
     final rows = ref.watch(_localPlaylistSongsProvider(id)).value ?? const [];
     final songs = rows.map((r) => r.$2).toList();
@@ -139,7 +143,7 @@ class LocalPlaylistScreen extends ConsumerWidget {
         title: Text(name),
         actions: [
           PopupMenuButton<String>(
-            color: YtmColors.surface,
+            color: skin.surface,
             onSelected: (v) async {
               if (v == 'rename') {
                 final newName = await promptText(context, title: 'Rename playlist', initial: name);
@@ -177,7 +181,7 @@ class LocalPlaylistScreen extends ConsumerWidget {
                       key: ValueKey(rows[i].$1),
                       direction: DismissDirection.endToStart,
                       background: Container(
-                        color: YtmColors.brandRed,
+                        color: skin.accent,
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 24),
                         child: const Icon(Icons.delete_outline),

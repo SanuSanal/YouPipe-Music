@@ -55,12 +55,13 @@ class _MoodsGridSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (section.title.isNotEmpty) SectionHeader(title: section.title),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: YtmSizes.pagePadding),
+          padding: EdgeInsets.symmetric(horizontal: skin.pagePadding),
           child: GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -84,8 +85,9 @@ class _ItemGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = AppSkin.of(context);
     return Padding(
-      padding: const EdgeInsets.all(YtmSizes.pagePadding),
+      padding: EdgeInsets.all(skin.pagePadding),
       child: LayoutBuilder(
         builder: (context, c) {
           final columns = (c.maxWidth / 180).floor().clamp(2, 6);
