@@ -18,6 +18,7 @@ flutter test --tags live --run-skipped   # hits the real InnerTube API (smoke te
 | `test/audio_effects_test.dart` | The equalizer channel wrapper: a refused equalizer is reported unavailable and logged, never thrown |
 | `test/performance_test.dart` | Play history cap; finished-download ids ignore progress writes; a song row is only notified about its own download (see performance.md) |
 | `test/playback_session_test.dart` | Saving and restoring the queue and position, and the real audio handler on a fake just_audio platform: restore, seek, Play, radio, stop |
+| `test/play_reporter_test.dart` | Play reports: what is sent and when, skips, seeks, repeats, offline, signed out, the setting and its sign-out reset, and that the cookie only goes to YouTube Music |
 | `test/home_personalizer_test.dart` | Home's own rows, the order of YouTube's rows, music languages, the chart country |
 | `test/auto_browser_test.dart` | The Android Auto tree, using a Dio interceptor that serves fixtures and an in-memory drift DB (`NativeDatabase.memory()`) |
 

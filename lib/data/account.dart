@@ -57,6 +57,9 @@ class AuthController extends AsyncNotifier<AuthState> {
     await _storage.delete(key: _cookieKey);
     _yt.cookie = null;
     await _cookies.invokeMethod<bool>('clear');
+    // Agreed to for this account; the next one is asked again.
+    final settings = ref.read(settingsProvider);
+    if (settings.reportPlays) await ref.read(settingsProvider.notifier).update(settings.copyWith(reportPlays: false));
     state = const AsyncData(AuthState());
   }
 }

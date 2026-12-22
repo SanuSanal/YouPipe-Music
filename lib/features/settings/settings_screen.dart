@@ -195,6 +195,7 @@ class SettingsScreen extends ConsumerWidget {
             activeTrackColor: YtmColors.brandRed,
             onChanged: (v) => controller.update(s.copyWith(saveHistory: v)),
           ),
+          const _ReportPlaysTile(),
           ListTile(
             leading: const Icon(Icons.delete_sweep_outlined, color: YtmColors.textPrimary),
             title: const Text('Clear listening history'),
@@ -275,6 +276,53 @@ Future<List<String>?> _pickMusicLanguages(BuildContext context, List<String> cur
     ),
   );
 }
+
+/// Off by default, and turning it on asks first: it writes to the user's YouTube account.
+class _ReportPlaysTile extends ConsumerWidget {
+  const _ReportPlaysTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final signedIn = ref.watch(authProvider).value?.signedIn ?? false;
+    final available = signedIn && s.saveHistory;
+
+    Future<void> set(bool on) async {
+      if (on && await _confirmReportPlays(context) != true) return;
+      await ref.read(settingsProvider.notifier).update(ref.read(settingsProvider).copyWith(reportPlays: on));
+    }
+
+    return SwitchListTile(
+      secondary: Icon(Icons.sync, color: available ? YtmColors.textPrimary : null),
+      title: const Text('Share plays with YouTube Music'),
+      subtitle: Text(switch ((signedIn, s.saveHistory)) {
+        (false, _) => 'Sign in to use this',
+        (_, false) => 'Needs "Save listening history"',
+        _ => 'Adds what you play here to your YouTube history, so Home follows your taste',
+      }),
+      value: s.reportPlays && available,
+      activeTrackColor: YtmColors.brandRed,
+      onChanged: available ? set : null,
+    );
+  }
+}
+
+Future<bool?> _confirmReportPlays(BuildContext context) => showDialog<bool>(
+  context: context,
+  builder: (dialog) => AlertDialog(
+    backgroundColor: YtmColors.surface,
+    title: const Text('Share plays with YouTube Music?'),
+    content: const Text(
+      'Songs you play here for 10 seconds or more are added to your YouTube history. YouTube uses it for your '
+      'recommendations, in this app and everywhere else you use the account.\n\n'
+      "YouTube doesn't officially support this from other apps, so there's a small risk to your account.",
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Cancel')),
+      TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: const Text('Turn on')),
+    ],
+  ),
+);
 
 class _VersionTile extends ConsumerStatefulWidget {
   const _VersionTile();

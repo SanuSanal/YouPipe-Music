@@ -36,6 +36,21 @@ YouTube never hears about plays made in this app, so its Home rows stay generic 
 
 Charts follow Settings → Location (see innertube.md).
 
-## Considered: reporting plays to YouTube
+## Reporting plays to YouTube (`lib/player/play_reporter.dart`)
 
-InnerTube `player` returns `playbackTracking.videostatsPlaybackUrl`; a GET with `ver=2`, `c=WEB_REMIX` and a random `cpn` returns 204. Tested signed out on 2026-12-22: accepted, but Home didn't visibly change 15 s later. It isn't built. If it is: opt-in, each real play once, no backfill, off when history is off. It breaks YouTube's terms and an account risk can't be ruled out.
+Settings → Privacy & storage → "Share plays with YouTube Music" (`reportPlays`), **off by default**. YouTube then learns from what's played here, so its own Home rows keep up. It needs sign-in and "Save listening history"; signing out turns it off, so the next account is asked again. Turning it on asks first, because it writes to the account and breaks YouTube's terms: an account risk can't be ruled out.
+
+- **What is reported:** real listening only, never past plays. A song counts after 10 s; then the parts heard are sent every 30 s and on pause, seek or song change. Skipped parts aren't sent. Repeating a song is a new play.
+- **Offline:** a play whose start couldn't be sent is reported once there's network again, while the song still plays. Nothing is stored for later, and the parts heard offline are lost. A refusal goes in the error log once and ends the reports for that play.
+- **Video mode** reports the song, not the video, and never past the song's length: the music video can be longer.
+- **`PlayReporter` exists only while the setting is on** (`playReporterProvider`), so its one-second timer costs nothing otherwise.
+- **How:** InnerTube `player` returns `playbackTracking`. GET `videostatsPlaybackUrl` at the start, then `videostatsWatchtimeUrl` as it plays, with `ver=2`, `c=WEB_REMIX` and one random `cpn` per play. Each returns 204. `player` needs the current `signatureTimestamp`: without it the answer is UNPLAYABLE, with no `playbackTracking`. It's a day count since 1970, so the app sends today's; on 2026-12-22, 20600 to 20900 worked and 20000 didn't.
+- **The account's cookie goes with every report,** so report URLs are only used on `music.youtube.com`.
+
+### What the tests showed (2026-12-22)
+
+- **From the app, on a phone:** 45 s of one song showed up in the account's history, and related songs on its Home, within minutes. A song heard for under 10 s wasn't reported.
+- **Phone, everyday use:** 13 songs matched the account's history exactly, with two skipped songs left out. That covered eight automatic song changes with the screen off (on the charger), a seek, repeat one, 2x speed, switching to the video, and Wi-Fi off and on. Not tested: casting, hours in deep sleep on battery, a really expired sign-in.
+- **Signed-in test (2026-12-22, spare account, desktop web page):** Home was already Malayalam and Tamil from plays months old. Five fado songs really played on the site put 13 Portuguese songs in the 20 "Song mixes" within minutes. Then three Finnish folk songs were only reported (three requests each, no audio): all three appeared in the history, and a song by one of those artists became the first pick. Removing the plays from the history turned Home back at once. One run, one account. Signing in alone already gave the app a personal Home, with no reporting.
+- **Signed-out test (2026-12-22):** fresh anonymous visitors, `gl=US`. Two reported six Malayalam songs in real time (40 s each), one only called `player`, two did nothing. Right after, 90 s later and once more after that, no Home had a single related item (0 of about 90), the same as the controls. `gl=IN` as a check of the detector found 7. A 204 only means the request was received.
+- **Limits of that test:** the network was in the EU without cookie consent, where YouTube may not personalize signed-out visitors, and six songs is little. `FEmusic_history` needs sign-in, so signed out there's no way to see whether a play was recorded.

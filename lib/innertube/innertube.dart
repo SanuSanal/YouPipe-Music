@@ -33,6 +33,15 @@ enum SearchFilter {
   final String params;
 }
 
+/// Where to report one song's playback. Belongs to the account that asked for it.
+class PlaybackTracking {
+  const PlaybackTracking({required this.playbackUrl, required this.watchTimeUrl, this.length});
+
+  final Uri playbackUrl;
+  final Uri watchTimeUrl;
+  final Duration? length;
+}
+
 /// YouTube Music InnerTube client (browse/search/next). Pure Dart, no Flutter imports.
 class InnerTube {
   InnerTube({Dio? dio, this.hl = 'en', this.gl = 'US', this.visitorData})
@@ -103,6 +112,80 @@ class InnerTube {
     if (visitorData != null) return visitorData;
     final data = await _post('visitor_id', const {});
     return visitorData = nav<String>(data, ['responseContext', 'visitorData']);
+  }
+
+  // Listening reports (docs/personalization.md) ------------------------------------------------
+
+  /// Null when YouTube won't play the song for this account.
+  Future<PlaybackTracking?> playbackTracking(String videoId) async {
+    // The web player's version is a day count since 1970. Without it, or months behind, the answer is
+    // UNPLAYABLE; today's is accepted.
+    final today = DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+    final data = await _post('player', {
+      'videoId': videoId,
+      'playbackContext': {
+        'contentPlaybackContext': {'signatureTimestamp': today},
+      },
+    });
+    final playback = _reportUrl(data, 'videostatsPlaybackUrl');
+    final watchTime = _reportUrl(data, 'videostatsWatchtimeUrl');
+    if (playback == null || watchTime == null) return null;
+    final seconds = int.tryParse(nav<String>(data, ['videoDetails', 'lengthSeconds']) ?? '');
+    return PlaybackTracking(
+      playbackUrl: playback,
+      watchTimeUrl: watchTime,
+      length: seconds == null ? null : Duration(seconds: seconds),
+    );
+  }
+
+  /// The report goes out with the account's cookie, so only ever to YouTube Music itself.
+  static Uri? _reportUrl(Json data, String key) {
+    final url = Uri.tryParse(nav<String>(data, ['playbackTracking', key, 'baseUrl']) ?? '');
+    if (url == null || !url.host.endsWith('.youtube.com')) return null;
+    return url.replace(scheme: 'https', host: 'music.youtube.com');
+  }
+
+  /// Reports that a song started. [cpn] identifies this one playback in all its reports.
+  Future<int?> reportPlayback(PlaybackTracking tracking, String cpn) =>
+      _report(tracking.playbackUrl, tracking, cpn, {'cmt': '0'});
+
+  /// Reports that the part [from]–[to] was heard, [elapsed] after the playback started.
+  Future<int?> reportWatchTime(
+    PlaybackTracking tracking,
+    String cpn, {
+    required Duration from,
+    required Duration to,
+    required Duration elapsed,
+  }) => _report(tracking.watchTimeUrl, tracking, cpn, {
+    'cmt': _seconds(to),
+    'st': _seconds(from),
+    'et': _seconds(to),
+    'rt': _seconds(elapsed),
+    'state': 'playing',
+  });
+
+  static String _seconds(Duration d) => (d.inMilliseconds / 1000).toStringAsFixed(3);
+
+  Future<int?> _report(Uri url, PlaybackTracking tracking, String cpn, Map<String, String> values) async {
+    try {
+      final res = await _dio.getUri<Object?>(
+        url.replace(
+          queryParameters: {
+            ...url.queryParametersAll,
+            'ver': '2',
+            'c': _client.clientName,
+            'cver': _client.clientVersion,
+            'cpn': cpn,
+            if (tracking.length case final length?) 'len': _seconds(length),
+            ...values,
+          },
+        ),
+        options: Options(headers: _headers(), responseType: ResponseType.plain, followRedirects: false),
+      );
+      return res.statusCode;
+    } on DioException catch (e) {
+      throw InnerTubeException(e.message ?? e.type.name, statusCode: e.response?.statusCode);
+    }
   }
 
   // Home & explore -----------------------------------------------------------------------------

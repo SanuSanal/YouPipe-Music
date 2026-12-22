@@ -133,6 +133,7 @@ class _YouPipeAppState extends ConsumerState<YouPipeApp> with WidgetsBindingObse
     ref.watch(castControllerProvider);
     ref.watch(videoOutputProvider);
     ref.watch(playbackSessionProvider);
+    ref.watch(playReporterProvider);
     return MaterialApp.router(
       // Short name shown by the system (recents); in-app branding stays "YouPipe Music".
       title: 'YP Music',

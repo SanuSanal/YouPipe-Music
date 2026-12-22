@@ -36,7 +36,7 @@ Local data: drift SQLite (lib/data/db), SharedPreferences (settings), flutter_se
 
 - `main()` builds `InnerTube` (it restores `visitorData` from prefs), `StreamResolver`, `AudioService.init<YouPipeAudioHandler>` and `AppDatabase`. These are injected with `overrideWithValue` for `innerTubeProvider`, `streamResolverProvider`, `audioHandlerProvider`, `databaseProvider`, `playbackSessionStoreProvider` and `prefsProvider`. Those providers throw if they aren't overridden.
 - The audio handler is created **before** Riverpod exists, so providers push dependencies into it rather than the handler reading providers. The hooks it exposes are `segmentLoader` (SponsorBlock), `localFile` (downloads), `browser` (Android Auto) and `restoreAudioEffects`.
-- `YouPipeApp` watches `settingsProvider`, `audioEffectsProvider`, `downloadManagerProvider`, `autoBrowserProvider` and `playbackSessionProvider`. Watching them at the root is what creates them and pushes those hooks into the handler at startup. If you add a provider with side effects, watch it there too.
+- `YouPipeApp` watches `settingsProvider`, `audioEffectsProvider`, `downloadManagerProvider`, `autoBrowserProvider`, `playbackSessionProvider` and `playReporterProvider`. Watching them at the root is what creates them and pushes those hooks into the handler at startup. If you add a provider with side effects, watch it there too.
 - `HomeController` and `exploreProvider` await `authProvider.future`, so the first load is already personalised when a session exists.
 
 ## Conventions

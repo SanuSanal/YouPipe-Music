@@ -68,6 +68,8 @@ These are only added when the stored cookie contains `SAPISID` or `__Secure-3PAP
 | `search(q, filter)` | `search` | `query`, `params` (filter blob from `SearchFilter`). A Videos search also finds a song's music video, for video mode and for playing an unavailable song's audio | no |
 | `searchContinuation` | `search` | `continuation` | no |
 | `searchSuggestions(input)` | `music/get_search_suggestions` | `input` | no |
+| `playbackTracking(id)` | `player` | `videoId`, `signatureTimestamp`. Only with "Share plays with YouTube Music" on (personalization.md) | yes |
+| `reportPlayback`, `reportWatchTime` | GET `/api/stats/playback`, `/api/stats/watchtime` | the URLs from `player` plus `cpn` and times. Same setting | yes |
 | `next(ep)` | `next` | `videoId`, `playlistId`, `params`, `index`, `isAudioOnly: true`, `enablePersistentPlaylistPanel: true`, `tunerSettingValue: AUTOMIX_SETTING_NORMAL` | no |
 | `nextContinuation` | `next` | `continuation`, `playlistId`, `isAudioOnly: true`, `enablePersistentPlaylistPanel: true` | no |
 | `accountInfo()` | `account/account_menu` | none | yes |
