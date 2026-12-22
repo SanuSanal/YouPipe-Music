@@ -1,10 +1,12 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
 
 import '../../data/account.dart';
+import '../../data/music_languages.dart';
 import '../../data/stream_resolver.dart';
 import '../../data/updater.dart';
 import '../../player/lock_screen.dart';
@@ -170,6 +172,21 @@ class SettingsScreen extends ConsumerWidget {
               ref.invalidate(exploreProvider);
             }),
           ),
+          ListTile(
+            leading: const Icon(Icons.library_music_outlined, color: YtmColors.textPrimary),
+            title: const Text('Music languages'),
+            subtitle: Text(
+              s.musicLanguages.isEmpty
+                  ? 'Adds the latest songs in your languages to Home'
+                  : musicLanguagesFor(s.musicLanguages).map((l) => l.name).join(', '),
+            ),
+            onTap: () async {
+              final picked = await _pickMusicLanguages(context, s.musicLanguages);
+              if (picked == null || listEquals(picked, s.musicLanguages)) return;
+              await controller.update(ref.read(settingsProvider).copyWith(musicLanguages: picked));
+              ref.invalidate(homeProvider);
+            },
+          ),
           const _Header('Privacy & storage'),
           SwitchListTile(
             secondary: const Icon(Icons.history, color: YtmColors.textPrimary),
@@ -213,6 +230,52 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 /// The About tile. Tapping it three times opens the hidden Error log page (docs/ui.md).
+/// Checkbox sheet; returns the codes in the order picked (Home shows the rows in that order), or null
+/// when dismissed without Done.
+Future<List<String>?> _pickMusicLanguages(BuildContext context, List<String> current) {
+  final picked = [...current];
+  return showModalBottomSheet<List<String>>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    builder: (sheet) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+        child: StatefulBuilder(
+          builder: (sheet, setState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Music languages', style: Theme.of(sheet).textTheme.titleLarge)),
+                    TextButton(onPressed: () => Navigator.of(sheet).pop(picked), child: const Text('Done')),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final l in musicLanguages)
+                      CheckboxListTile(
+                        title: Text(l.name),
+                        value: picked.contains(l.code),
+                        activeColor: YtmColors.brandRed,
+                        onChanged: (on) => setState(() => on! ? picked.add(l.code) : picked.remove(l.code)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _VersionTile extends ConsumerStatefulWidget {
   const _VersionTile();
 

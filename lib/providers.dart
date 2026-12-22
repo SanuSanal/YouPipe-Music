@@ -9,15 +9,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/account.dart';
 import 'data/db/app_database.dart';
 import 'data/download_manager.dart';
+import 'data/home_personalizer.dart';
 import 'data/lyrics/lyrics_service.dart';
 import 'data/sponsorblock.dart';
 import 'data/library_repository.dart';
+import 'data/music_languages.dart';
 import 'data/stream_resolver.dart';
 import 'data/updater.dart';
 import 'innertube/innertube.dart';
 import 'player/audio_handler.dart';
 import 'player/auto_browser.dart';
 import 'player/cast.dart';
+import 'player/playback_session.dart';
 import 'player/video_output.dart';
 
 // ---------------------------------------------------------------------------------------------
@@ -29,6 +32,19 @@ final streamResolverProvider = Provider<StreamResolver>((ref) => throw Unimpleme
 final audioHandlerProvider = Provider<YouPipeAudioHandler>((ref) => throw UnimplementedError('overridden in main'));
 final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError('overridden in main'));
 final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('overridden in main'));
+final playbackSessionStoreProvider = Provider<PlaybackSessionStore>(
+  (ref) => throw UnimplementedError('overridden in main'),
+);
+
+/// Saves the queue and position for the next launch, and lets a restored radio keep going (watched
+/// from the app root; docs/playback.md).
+final playbackSessionProvider = Provider<PlaybackSessionRecorder>((ref) {
+  final handler = ref.read(audioHandlerProvider);
+  handler.radioFor = ref.watch(playerActionsProvider).radioFor;
+  final recorder = PlaybackSessionRecorder(handler, ref.watch(playbackSessionStoreProvider));
+  ref.onDispose(recorder.dispose);
+  return recorder;
+});
 
 final downloadManagerProvider = Provider<DownloadManager>((ref) {
   final manager = DownloadManager(ref.watch(databaseProvider), ref.watch(streamResolverProvider));
@@ -97,6 +113,7 @@ class AppSettings {
     this.videoQuality = VideoQuality.auto,
     this.hl = 'en',
     this.gl = 'US',
+    this.musicLanguages = const [],
     this.saveHistory = true,
     this.skipNonMusic = true,
     this.autoUpdateCheck = true,
@@ -107,6 +124,9 @@ class AppSettings {
   final VideoQuality videoQuality;
   final String hl;
   final String gl;
+
+  /// Codes from `data/music_languages.dart`: the languages Home adds rows for.
+  final List<String> musicLanguages;
   final bool saveHistory;
 
   /// SponsorBlock: skip non-music sections of music videos.
@@ -123,6 +143,7 @@ class AppSettings {
     VideoQuality? videoQuality,
     String? hl,
     String? gl,
+    List<String>? musicLanguages,
     bool? saveHistory,
     bool? skipNonMusic,
     bool? autoUpdateCheck,
@@ -132,6 +153,7 @@ class AppSettings {
     videoQuality: videoQuality ?? this.videoQuality,
     hl: hl ?? this.hl,
     gl: gl ?? this.gl,
+    musicLanguages: musicLanguages ?? this.musicLanguages,
     saveHistory: saveHistory ?? this.saveHistory,
     skipNonMusic: skipNonMusic ?? this.skipNonMusic,
     autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
@@ -152,6 +174,7 @@ class SettingsController extends Notifier<AppSettings> {
       videoQuality: VideoQuality.values.asNameMap()[p.getString('videoQuality')] ?? VideoQuality.auto,
       hl: p.getString('hl') ?? 'en',
       gl: p.getString('gl') ?? 'US',
+      musicLanguages: p.getStringList('musicLanguages') ?? const [],
       saveHistory: p.getBool('saveHistory') ?? true,
       skipNonMusic: p.getBool('skipNonMusic') ?? true,
       autoUpdateCheck: p.getBool('autoUpdateCheck') ?? true,
@@ -180,6 +203,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _prefs.setString('videoQuality', s.videoQuality.name);
     await _prefs.setString('hl', s.hl);
     await _prefs.setString('gl', s.gl);
+    await _prefs.setStringList('musicLanguages', s.musicLanguages);
     await _prefs.setBool('saveHistory', s.saveHistory);
     await _prefs.setBool('skipNonMusic', s.skipNonMusic);
     await _prefs.setBool('autoUpdateCheck', s.autoUpdateCheck);
@@ -544,14 +568,11 @@ class PlayerActions {
   }
 
   /// Tapping a single song: play it now, then keep going with its radio (like YouTube Music).
-  Future<void> playSong(SongItem song) => _handler.playSongs(
-    [song],
-    title: 'Radio',
-    extender: _radioExtender(
-      WatchEndpoint(videoId: song.videoId, playlistId: 'RDAMVM${song.videoId}'),
-      skipFirst: true,
-    ),
-  );
+  Future<void> playSong(SongItem song) => _handler.playSongs([song], title: 'Radio', extender: radioFor(song));
+
+  /// The songs of [song]'s radio, after the song itself.
+  QueueExtender radioFor(SongItem song) =>
+      _radioExtender(WatchEndpoint(videoId: song.videoId, playlistId: 'RDAMVM${song.videoId}'), skipFirst: true);
 
   Future<void> startRadio(SongItem song) => playSong(song);
 
@@ -644,13 +665,37 @@ class HomeController extends AsyncNotifier<Paged<HomePage>> {
   BrowseEndpoint? _chip;
   BrowseEndpoint? get selectedChip => _chip;
 
+  /// Null while a chip filters the feed: those pages are YouTube's as they are.
+  HomePersonalizer? _personalizer;
+  final _rowCache = HomeRowCache();
+
   @override
   Future<Paged<HomePage>> build() async {
     await ref.watch(authProvider.future);
     final yt = ref.watch(innerTubeProvider);
     await yt.ensureVisitorData();
+    final settings = ref.read(settingsProvider);
+    final personalizer = _personalizer = _chip != null
+        ? null
+        : HomePersonalizer(
+            yt: yt,
+            library: ref.read(libraryProvider),
+            languages: musicLanguagesFor(settings.musicLanguages),
+            useHistory: settings.saveHistory,
+            cache: _rowCache,
+          );
+    // Side by side; rows() never throws, so a failed feed doesn't leave its error unhandled.
+    final ownRows = personalizer?.rows() ?? Future.value(const <Section>[]);
     final page = await yt.home(chip: _chip);
-    return Paged(page, continuation: page.continuation);
+    final own = await ownRows;
+    return Paged(
+      HomePage(
+        chips: page.chips,
+        sections: [...own, ...personalizer?.rank(page.sections) ?? page.sections],
+        continuation: page.continuation,
+      ),
+      continuation: page.continuation,
+    );
   }
 
   Future<void> selectChip(HomeChip chip) async {
@@ -664,11 +709,14 @@ class HomeController extends AsyncNotifier<Paged<HomePage>> {
     if (current == null || !current.hasMore || current.loadingMore) return;
     state = AsyncData(Paged(current.value, continuation: current.continuation, loadingMore: true));
     try {
+      final personalizer = _personalizer;
       final more = await ref.read(innerTubeProvider).sectionsContinuation(current.continuation!);
       final page = current.value;
+      // Ranked on its own: rows already on screen never move.
+      final sections = personalizer?.rank(more.sections) ?? more.sections;
       state = AsyncData(
         Paged(
-          HomePage(chips: page.chips, sections: [...page.sections, ...more.sections], continuation: more.continuation),
+          HomePage(chips: page.chips, sections: [...page.sections, ...sections], continuation: more.continuation),
           continuation: more.continuation,
         ),
       );

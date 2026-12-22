@@ -12,6 +12,15 @@ class LocalPlaylistSummary {
   final String? thumbnailUrl;
 }
 
+/// A song from the history with how often and when it was last played.
+class PlayedSong {
+  const PlayedSong({required this.song, required this.plays, required this.lastPlayed});
+
+  final SongItem song;
+  final int plays;
+  final DateTime lastPlayed;
+}
+
 /// Everything the user keeps locally: likes, history, saved items, own playlists, searches.
 class LibraryRepository {
   LibraryRepository(this._db, {this.historyLimit = defaultHistoryLimit});
@@ -44,6 +53,15 @@ class LibraryRepository {
       innerJoin(_db.songs, _db.songs.videoId.equalsExp(_db.likedSongs.videoId)),
     ])..orderBy([OrderingTerm.desc(_db.likedSongs.likedAt)]);
     return q.watch().map((rows) => rows.map((r) => songFromRow(r.readTable(_db.songs))).toList());
+  }
+
+  /// The newest likes.
+  Future<List<SongItem>> recentLikes({int limit = 50}) async {
+    final q =
+        _db.select(_db.likedSongs).join([innerJoin(_db.songs, _db.songs.videoId.equalsExp(_db.likedSongs.videoId))])
+          ..orderBy([OrderingTerm.desc(_db.likedSongs.likedAt)])
+          ..limit(limit);
+    return [for (final r in await q.get()) songFromRow(r.readTable(_db.songs))];
   }
 
   // History ------------------------------------------------------------------------------------
@@ -80,6 +98,26 @@ class LibraryRepository {
       final byId = {for (final s in songs) s.videoId: songFromRow(s)};
       return [for (final id in ids) ?byId[id]];
     });
+  }
+
+  /// The last [limit] songs played, with how often (within the plays history keeps).
+  Future<List<PlayedSong>> playCounts({int limit = 200}) async {
+    final latest = _db.playHistory.playedAt.max();
+    final count = _db.playHistory.id.count();
+    final q = _db.selectOnly(_db.playHistory)
+      ..addColumns([_db.playHistory.videoId, latest, count])
+      ..groupBy([_db.playHistory.videoId])
+      ..orderBy([OrderingTerm.desc(latest)])
+      ..limit(limit);
+    final rows = await q.get();
+    final ids = [for (final r in rows) r.read(_db.playHistory.videoId)!];
+    final songs = await (_db.select(_db.songs)..where((t) => t.videoId.isIn(ids))).get();
+    final byId = {for (final s in songs) s.videoId: songFromRow(s)};
+    return [
+      for (final r in rows)
+        if (byId[r.read(_db.playHistory.videoId)] case final song?)
+          PlayedSong(song: song, plays: r.read(count)!, lastPlayed: r.read(latest)!),
+    ];
   }
 
   Future<void> clearHistory() => _db.delete(_db.playHistory).go();

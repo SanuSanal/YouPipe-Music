@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:youpipe_music/data/music_languages.dart';
 import 'package:youpipe_music/innertube/innertube.dart';
 
 /// Smoke test against the real InnerTube API. Run when YouTube changes something:
@@ -69,5 +70,36 @@ void main() {
     final video = await yt.musicVideoFor(song);
     expect(video, isNotNull);
     expect(video, isNot(song.videoId));
+  });
+
+  test('charts follow the chosen country', () async {
+    final india = InnerTube(gl: 'IN', visitorData: await yt.ensureVisitorData());
+    final page = await india.browseSections(const BrowseEndpoint('FEmusic_charts'));
+    expect(page.sections.expand((s) => s.items).map((i) => i.title), contains(contains('India')));
+  });
+
+  // Home's "Latest in …" rows and "Playlists in your languages" (data/music_languages.dart).
+  test('every music language has songs, and playlists when it searches for them', () async {
+    final problems = <String>[];
+    await Future.wait([
+      for (var lane = 0; lane < 4; lane++)
+        () async {
+          for (var i = lane; i < musicLanguages.length; i += 4) {
+            final l = musicLanguages[i];
+            try {
+              final page = await yt.playlist(l.latest);
+              if (page.songs.length < 10) problems.add('${l.name}: ${page.songs.length} songs');
+              if (l.query case final query?) {
+                final found = await yt.search(query, filter: SearchFilter.featuredPlaylists, hl: 'en');
+                final titles = found.items.whereType<PlaylistItem>().map((p) => p.title);
+                if (!titles.any(l.matches)) problems.add('${l.name}: no playlists in $titles');
+              }
+            } catch (e) {
+              problems.add('${l.name}: $e');
+            }
+          }
+        }(),
+    ]);
+    expect(problems, isEmpty);
   });
 }

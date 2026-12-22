@@ -67,6 +67,8 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     });
     // Record plays in the local history.
     ref.listen(currentSongProvider, (prev, next) {
+      // A song brought back from the last run was recorded when it played.
+      if (ref.read(audioHandlerProvider).restored) return;
       if (next != null && prev?.videoId != next.videoId && ref.read(settingsProvider).saveHistory) {
         ref.read(libraryProvider).addToHistory(next);
       }

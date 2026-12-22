@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/db/app_database.dart';
@@ -10,6 +13,7 @@ import 'data/stream_resolver.dart';
 import 'innertube/innertube.dart';
 import 'player/audio_handler.dart';
 import 'player/lock_screen.dart';
+import 'player/playback_session.dart';
 import 'providers.dart';
 import 'ui/router.dart';
 import 'ui/theme/ytm_theme.dart';
@@ -46,6 +50,14 @@ Future<void> main() async {
     ),
   );
 
+  // Pick up where the last run stopped (docs/playback.md). Before the first frame, so the mini player
+  // is there at once, and a headset's Play button works too.
+  final supportDir = await getApplicationSupportDirectory();
+  final sessionStore = PlaybackSessionStore(File('${supportDir.path}/${PlaybackSessionStore.fileName}'), prefs);
+  if (await sessionStore.load() case final session?) {
+    audioHandler.restore(session.queue, position: session.position, endless: session.endless);
+  }
+
   // Keep the anonymous session stable across launches.
   innerTube.ensureVisitorData().then((v) {
     if (v != null) prefs.setString('visitorData', v);
@@ -59,6 +71,7 @@ Future<void> main() async {
         streamResolverProvider.overrideWithValue(resolver),
         audioHandlerProvider.overrideWithValue(audioHandler),
         databaseProvider.overrideWithValue(AppDatabase()),
+        playbackSessionStoreProvider.overrideWithValue(sessionStore),
       ],
       child: const YouPipeApp(),
     ),
@@ -119,6 +132,7 @@ class _YouPipeAppState extends ConsumerState<YouPipeApp> with WidgetsBindingObse
     ref.watch(lockScreenLikeProvider);
     ref.watch(castControllerProvider);
     ref.watch(videoOutputProvider);
+    ref.watch(playbackSessionProvider);
     return MaterialApp.router(
       // Short name shown by the system (recents); in-app branding stays "YouPipe Music".
       title: 'YP Music',
