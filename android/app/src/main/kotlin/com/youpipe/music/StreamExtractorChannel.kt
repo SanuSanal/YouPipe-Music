@@ -22,6 +22,7 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.Stream
 import org.schabi.newpipe.extractor.stream.StreamExtractor
 import org.schabi.newpipe.extractor.stream.VideoStream
+import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -212,6 +213,30 @@ object StreamExtractorChannel {
             "durationSeconds" to extractor.length,
             "streams" to streams,
         )
+    }
+
+    /**
+     * A new URL for a song's audio when YouTube refuses the old one ([PlaybackProxy]). It has to be the same file
+     * (the same [itag] and, when known, [size]), because playback carries on in the middle of it. Null when there's
+     * no such stream or the song can't be extracted; throws [IOException] when there's no network.
+     */
+    fun renewAudioUrl(
+        videoId: String,
+        itag: Int,
+        size: Long?,
+    ): String? {
+        // The old URL came from here, so NewPipe is set up already.
+        val extractor =
+            try {
+                fetchExtractor(videoId)
+            } catch (e: IOException) {
+                throw e
+            } catch (e: Exception) {
+                return null
+            }
+        return originalAudio(extractor.audioStreams)
+            .firstOrNull { it.itag == itag && (size == null || it.itagItem?.contentLength == size) }
+            ?.content
     }
 
     /**

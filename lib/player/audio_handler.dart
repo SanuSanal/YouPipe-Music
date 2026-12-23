@@ -86,6 +86,8 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
     _player.playbackEventStream.listen(_broadcastState);
     // just_audio 0.10 reports player errors here, not as errors on playbackEventStream.
     _player.errorStream.listen(_onPlayerError);
+    // The player only says "Source error"; the proxy knows why (HTTP 403, no signal).
+    PlaybackProxy.listen((message, videoId) => errorLog.add('stream', message, detail: _describe(videoId)));
     _player.processingStateStream.listen((s) {
       if (s == ProcessingState.completed) _onCompleted();
     });
@@ -601,7 +603,7 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
           // SponsorBlock: the video's own segments (music videos often have non-music intros).
           _loadSegments(playedId);
         }
-        final uri = await _playbackUri(stream);
+        final uri = await _playbackUri(stream, playedId);
         if (gen != _loadGeneration) return;
         source = AudioSource.uri(uri, tag: song.videoId);
       }
@@ -660,11 +662,12 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
     }
   }
 
-  /// Plays a stream through the loopback proxy (docs/streaming.md): googlevideo throttles the
-  /// player's own single request. Straight from googlevideo if the proxy can't start.
-  Future<Uri> _playbackUri(AudioStreamInfo stream) async {
+  /// Plays [videoId]'s stream through the loopback proxy (docs/streaming.md): googlevideo throttles
+  /// the player's own single request, and the proxy rides out lost signal and refused links.
+  /// Straight from googlevideo if the proxy can't start.
+  Future<Uri> _playbackUri(AudioStreamInfo stream, String videoId) async {
     try {
-      return await PlaybackProxy.uriFor(stream);
+      return await PlaybackProxy.uriFor(stream, videoId);
     } catch (e) {
       errorLog.add('play', 'Playback proxy unavailable: $e');
       return Uri.parse(stream.url);
@@ -839,7 +842,7 @@ class YouPipeAudioHandler extends BaseAudioHandler with SeekHandler {
       if (playedId != want && known == null) {
         errorLog.add('preload', "Song unavailable; using its music video's audio ($playedId)", detail: _describe(want));
       }
-      source = AudioSource.uri(await _playbackUri(stream), tag: want);
+      source = AudioSource.uri(await _playbackUri(stream, playedId), tag: want);
     }
     await _edit(gen, () async {
       final upcomingNow = _upcomingIndex();

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:youpipe_music/data/playback_proxy.dart';
+import 'package:youpipe_music/data/stream_resolver.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,29 @@ void main() {
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+  });
+
+  test('a song is registered with what the proxy needs to renew its link', () async {
+    const stream = AudioStreamInfo(url: 'https://r1.googlevideo.com/videoplayback', itag: 251, contentLength: 1000);
+
+    await PlaybackProxy.uriFor(stream, 'abc');
+
+    expect(calls.single.arguments, containsPair('videoId', 'abc'));
+    expect(calls.single.arguments, containsPair('itag', 251));
+    expect(calls.single.arguments, containsPair('contentLength', 1000));
+  });
+
+  test('what the proxy logs reaches the listener', () async {
+    final logged = <(String, String?)>[];
+    PlaybackProxy.listen((message, videoId) => logged.add((message, videoId)));
+
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(const MethodCall('log', {'message': 'HTTP 403', 'videoId': 'abc'})),
+      null,
+    );
+
+    expect(logged, [('HTTP 403', 'abc')]);
   });
 
   test('a relayed manifest serves every stream through the proxy and keeps the rest', () async {

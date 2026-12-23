@@ -85,5 +85,9 @@ dependencies {
     // Chromecast: the Cast SDK and MediaRouter for the device list (docs/cast.md).
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     implementation("androidx.mediarouter:mediarouter:1.8.1")
+    // Plain JVM tests in src/test (docs/testing.md).
+    testImplementation("junit:junit:4.13.2")
+    // Android's HttpURLConnection, which just_audio reads the playback proxy with, is a fork of this version.
+    testImplementation("com.squareup.okhttp:okhttp:2.7.5")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 }

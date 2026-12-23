@@ -38,7 +38,8 @@ class DlnaRenderer {
       if (datagram == null) return;
       final match = location.firstMatch(utf8.decode(datagram.data, allowMalformed: true));
       if (match != null) locations.add(match.group(1)!);
-    });
+      // Without a network, send() reports its failure here. There's nothing to find then.
+    }, onError: (Object e) => debugPrint('YouPipe: DLNA search failed: $e'));
     final search = utf8.encode(
       'M-SEARCH * HTTP/1.1\r\n'
       'HOST: 239.255.255.250:1900\r\n'
