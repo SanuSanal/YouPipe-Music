@@ -153,7 +153,7 @@ These are internal APIs between Flutter and `android/app/src/main/kotlin/com/you
 | Channel | Methods (arguments → result) | Kotlin |
 |---|---|---|
 | `youpipe/stream_extractor` | `getAudioStreams({videoId, hl, gl})` → `{videoId, durationSeconds, streams: [{url, itag, mimeType, codec, bitrate, contentLength}]}`; `getVideoStream({videoId, hl, gl})` → `{url, height, mimeType, userAgent, durationSeconds}`; `getVideoManifest({videoId, hl, gl, maxHeight, onlyBest})` → `{mpd, height, userAgent, durationSeconds}`. Error codes are listed in [streaming.md](streaming.md). On YouTube's bot check, each extraction is retried once over the other address family (IPv4/IPv6), and `BOT_CHECK` means both were refused. | `StreamExtractorChannel.kt` |
-| `youpipe/playback_proxy` | `url({url, mimeType?, contentLength?})` → `http://127.0.0.1:<port>/s/<token>`, which serves that googlevideo URL to the phone's player (songs, the muxed video stream, and each stream of a relayed HD manifest) | `PlaybackProxy.kt` |
+| `youpipe/playback_proxy` | `url({url, mimeType?, contentLength?, videoId?, itag?})` → `http://127.0.0.1:<port>/s/<token>`, which serves that googlevideo URL to the phone's player (songs, the muxed video stream, and each stream of a relayed HD manifest). With `videoId` and `itag`, a refused URL is renewed through NewPipeExtractor. Native → Dart: `log({message, videoId?})`, for the Error log | `PlaybackProxy.kt`, `StreamRelay.kt` |
 | `youpipe/downloader` | `download({id, url, path})` → int; `cancel({id})` | `DownloadChannel.kt` |
 | `youpipe/downloader/progress` (events) | `{id, downloaded, total}` | `DownloadChannel.kt` |
 | `youpipe/cookies` | `get({url})` → cookie string; `clear()` | `CookieChannel.kt` |

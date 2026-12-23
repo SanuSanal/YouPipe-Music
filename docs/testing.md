@@ -25,6 +25,8 @@ flutter test --tags live --run-skipped   # hits the real InnerTube API (smoke te
 - **Mocking InnerTube:** pass a `Dio` with an interceptor that resolves requests to fixture JSON (see `auto_browser_test.dart`).
 - **When a live test fails,** re-record the fixtures (`python tool/record_fixtures.py test/innertube/fixtures`), inspect them with `tool/renderer_tree.py`, and fix the parser.
 
+**Kotlin:** `cd android && ./gradlew :app:testDebugUnitTest` runs the JVM tests in `android/app/src/test`. `StreamRelayTest` simulates lost signal and refused links in the playback proxy, reading it with OkHttp 2.7.5, which Android's `HttpURLConnection` is based on. CI doesn't run these; run them when you change `StreamRelay.kt` or `MiniHttp.kt`.
+
 ## On a device
 
 - **Build and install:** `flutter build apk --debug`, then `adb install -r build/app/outputs/flutter-apk/app-debug.apk`, then launch with `adb shell am start -n com.youpipe.music/.MainActivity`.

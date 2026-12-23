@@ -95,6 +95,7 @@ object Googlevideo {
         url: String,
         start: Long,
         endInclusive: Long,
+        client: OkHttpClient = this.client,
     ): Response =
         client
             .newCall(

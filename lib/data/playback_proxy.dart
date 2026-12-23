@@ -11,19 +11,36 @@ import 'stream_resolver.dart';
 abstract final class PlaybackProxy {
   static const _channel = MethodChannel('youpipe/playback_proxy');
 
-  /// The loopback URL that serves the googlevideo [url].
-  static Future<Uri> uri(String url, {String? mimeType, int? contentLength}) async {
+  /// Calls [onLog] with what the proxy ran into (lost signal, a refused link) and the video id, if known.
+  static void listen(void Function(String message, String? videoId) onLog) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'log') throw MissingPluginException();
+      final args = call.arguments as Map<Object?, Object?>;
+      onLog(args['message']! as String, args['videoId'] as String?);
+    });
+  }
+
+  /// The loopback URL that serves the googlevideo [url]. With [videoId] and [itag] (songs), the proxy
+  /// gets a new URL for the same file when googlevideo refuses this one.
+  static Future<Uri> uri(String url, {String? mimeType, int? contentLength, String? videoId, int? itag}) async {
     final relayed = await _channel.invokeMethod<String>('url', {
       'url': url,
       'mimeType': mimeType,
       'contentLength': contentLength,
+      'videoId': videoId,
+      'itag': itag,
     });
     return Uri.parse(relayed!);
   }
 
-  /// The loopback URL that serves [stream].
-  static Future<Uri> uriFor(AudioStreamInfo stream) =>
-      uri(stream.url, mimeType: stream.mimeType, contentLength: stream.contentLength);
+  /// The loopback URL that serves [stream], the audio of [videoId].
+  static Future<Uri> uriFor(AudioStreamInfo stream, String videoId) => uri(
+    stream.url,
+    mimeType: stream.mimeType,
+    contentLength: stream.contentLength,
+    videoId: videoId,
+    itag: stream.itag,
+  );
 
   static final _baseUrl = RegExp(r'<BaseURL>([^<]+)</BaseURL>');
 

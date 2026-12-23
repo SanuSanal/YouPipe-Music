@@ -1,17 +1,19 @@
 package com.youpipe.music
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.IOException
-import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Serves googlevideo streams to the phone's own players from 127.0.0.1 (docs/streaming.md): songs
@@ -25,6 +27,8 @@ import java.util.concurrent.Executors
  * [Googlevideo.client] also keeps playback on the address family extraction used
  * ([Googlevideo.preferIpv4]); ExoPlayer would connect in the system's order.
  *
+ * [StreamRelay] does the relaying, and rides out lost signal and refused URLs.
+ *
  * It listens on the loopback address only, and serves only URLs registered through the channel.
  */
 object PlaybackProxy {
@@ -37,18 +41,24 @@ object PlaybackProxy {
      */
     private const val KEEP_TOKENS = 64
 
-    private class Stream(
-        val url: String,
-        val mime: String,
-        @Volatile var size: Long?,
-    )
-
     private val pool = Executors.newCachedThreadPool()
-    private val streams = LinkedHashMap<String, Stream>()
+    private val relay = StreamRelay(pool, ::fetch, ::sizeOf)
+    private val streams = LinkedHashMap<String, StreamRelay.Stream>()
     private var server: ServerSocket? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Notices a dead connection sooner than the shared 30 s; same connection pool.
+    private val client by lazy {
+        Googlevideo.client
+            .newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
+    }
 
     fun register(messenger: BinaryMessenger) {
-        MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
+        val channel = MethodChannel(messenger, CHANNEL)
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "url" -> {
                     val url = call.argument<String>("url")
@@ -58,8 +68,28 @@ object PlaybackProxy {
                     }
                     val mime = call.argument<String>("mimeType") ?: "application/octet-stream"
                     val size = call.argument<Number>("contentLength")?.toLong()?.takeIf { it > 0 }
+                    // For songs: what to ask YouTube for when it refuses the URL (a changed IP address).
+                    val videoId = call.argument<String>("videoId")
+                    val itag = call.argument<Int>("itag")
+                    val stream =
+                        StreamRelay.Stream(
+                            url,
+                            mime,
+                            size,
+                            renew =
+                                if (videoId == null || itag == null) {
+                                    null
+                                } else {
+                                    { known -> StreamExtractorChannel.renewAudioUrl(videoId, itag, known) }
+                                },
+                            report = { message ->
+                                mainHandler.post {
+                                    channel.invokeMethod("log", mapOf("message" to message, "videoId" to videoId))
+                                }
+                            },
+                        )
                     try {
-                        result.success(urlFor(url, mime, size))
+                        result.success(urlFor(stream))
                     } catch (e: IOException) {
                         result.error("PROXY_FAILED", e.message ?: "Proxy unavailable", null)
                     }
@@ -70,13 +100,9 @@ object PlaybackProxy {
         }
     }
 
-    /** A loopback URL that serves [url]. */
+    /** A loopback URL that serves [stream]. */
     @Synchronized
-    private fun urlFor(
-        url: String,
-        mime: String,
-        size: Long?,
-    ): String {
+    private fun urlFor(stream: StreamRelay.Stream): String {
         val socket =
             server?.takeIf { !it.isClosed }
                 // 127.0.0.1 itself: getLoopbackAddress() is ::1 on Android, which the URL wouldn't reach.
@@ -85,7 +111,7 @@ object PlaybackProxy {
                     pool.execute { accept(it) }
                 }
         val token = UUID.randomUUID().toString().replace("-", "")
-        streams[token] = Stream(url, mime, size)
+        streams[token] = stream
         while (streams.size > KEEP_TOKENS) streams.remove(streams.keys.first())
         return "http://127.0.0.1:${socket.localPort}/s/$token"
     }
@@ -105,67 +131,20 @@ object PlaybackProxy {
             val token = request.path?.takeIf { it.startsWith("/s/") }?.removePrefix("/s/")?.substringBefore('?')
             val stream = synchronized(this) { token?.let { streams[it] } }
             if (stream == null || (request.method != "GET" && request.method != "HEAD")) {
-                fail(out, 404)
+                StreamRelay.fail(out, 404)
                 return
             }
-            val size =
-                try {
-                    stream.size ?: sizeOf(stream.url).also { stream.size = it }
-                } catch (e: IOException) {
-                    fail(out, e)
-                    return
-                }
-            val rangeHeader = request.headers["range"]
-            val (start, end) = MiniHttp.parseRange(rangeHeader, size)
-            // The first chunk comes before the response head, so an upstream refusal (an expired URL,
-            // a changed IP address) reaches the player as an HTTP error, which starts its recovery.
-            var chunk =
-                try {
-                    fetch(stream.url, start, end)
-                } catch (e: IOException) {
-                    fail(out, e)
-                    return
-                }
-            val headers =
-                buildMap {
-                    put("Content-Type", stream.mime)
-                    put("Content-Length", (end - start + 1).toString())
-                    put("Accept-Ranges", "bytes")
-                    if (rangeHeader != null) put("Content-Range", "bytes $start-$end/$size")
-                }
-            if (rangeHeader != null) {
-                MiniHttp.writeHead(out, 206, "Partial Content", headers)
-            } else {
-                MiniHttp.writeHead(out, 200, "OK", headers)
-            }
-            if (request.method == "HEAD") {
-                out.flush()
-                return
-            }
-            var offset = start
-            while (true) {
-                out.write(chunk)
-                offset += chunk.size
-                if (offset > end || chunk.isEmpty()) break
-                // A failure mid-body closes the connection; ExoPlayer then asks again from where it is.
-                chunk = fetch(stream.url, offset, end)
-            }
-            out.flush()
+            relay.serve(request, stream, out)
         }
 
-    /** An HTTP error from googlevideo. */
-    private class UpstreamException(
-        val code: Int,
-    ) : IOException("HTTP $code")
-
     private fun sizeOf(url: String): Long =
-        Googlevideo.range(url, 0, 0).use { response ->
+        Googlevideo.range(url, 0, 0, client).use { response ->
             if (!response.isSuccessful) throw UpstreamException(response.code)
             Googlevideo.totalSize(response) ?: throw IOException("Unknown size")
         }
 
     /**
-     * One chunk of at most [Googlevideo.CHUNK] bytes from [start], read in full before it's passed
+     * One chunk (at most [Googlevideo.CHUNK] bytes), read in full before it's passed
      * on: the upstream connection never sits idle while the player isn't reading (its buffer is
      * full), which googlevideo would close.
      */
@@ -174,22 +153,8 @@ object PlaybackProxy {
         start: Long,
         end: Long,
     ): ByteArray =
-        Googlevideo.range(url, start, minOf(end, start + Googlevideo.CHUNK - 1)).use { response ->
+        Googlevideo.range(url, start, end, client).use { response ->
             if (!response.isSuccessful) throw UpstreamException(response.code)
             response.body?.bytes() ?: ByteArray(0)
         }
-
-    /** Passes googlevideo's refusal on (403 for an expired URL, say); anything else is a 502. */
-    private fun fail(
-        out: OutputStream,
-        e: IOException,
-    ) = fail(out, (e as? UpstreamException)?.code?.takeIf { it in 400..599 } ?: 502)
-
-    private fun fail(
-        out: OutputStream,
-        code: Int,
-    ) {
-        MiniHttp.writeHead(out, code, "Error", emptyMap())
-        out.flush()
-    }
 }

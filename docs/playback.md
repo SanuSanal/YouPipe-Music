@@ -56,10 +56,11 @@
   - **The error message is cleared** (`errorMessage: null`) once the session leaves the error state. audio_service's `copyWith` keeps it otherwise, and the media session went on reporting "isn't available" while the next song played.
 - **Buffer:** `AndroidLoadControl` buffers 3–5 minutes ahead instead of ExoPlayer's 50 s. That's a few MB at 160 kbps, and short losses of signal pass unnoticed.
   - **It only fills since the playback proxy (fixed 2026-10-03).** Before, googlevideo throttled the player's request and the buffer stayed about 50 s ahead (see streaming.md). Now a song is buffered within seconds, up to about 5.5 minutes ahead.
+  - **Short losses of signal and changed IP addresses are handled in the proxy** (since 2026-12-23, see streaming.md), so `_recover` is only for what outlasts it.
   - **Tested 2026-10-03:** seeking 49 minutes into a long track with no network failed with the proxy's 502. The retries resumed at the same position once Wi-Fi was back.
 - **Swiping the app away** from recent apps stops playback, the notification and the service (`onTaskRemoved` → `stop()`). audio_service's default does nothing, so before this the music kept playing with the app gone. Reopening the app and pressing play starts the song again.
 - **Completion:** repeat-one replays; otherwise the next song plays; with repeat-all at the end it wraps; otherwise it stops at 0. When the next song wasn't preloaded (for example because preloading failed), it's loaded with a fresh URL (`_loadNext`).
-- **Error log:** failures (player, load, preload, radio, video, download, cast, uncaught) go to the in-memory `errorLog` (`lib/data/error_log.dart`, last 200 entries), which the hidden Error log page shows (see ui.md).
+- **Error log:** failures (player, stream, load, preload, radio, video, download, cast, uncaught) go to the in-memory `errorLog` (`lib/data/error_log.dart`, last 200 entries), which the hidden Error log page shows (see ui.md).
 - **Shuffle works like YouTube Music:** turning it on *reorders the upcoming songs in the visible queue*. It isn't a hidden shuffle order. Turning it off doesn't restore the old order.
 - **Queue edits:** `playNext`, `addToQueue`, `removeFromQueue` (the current song can't be removed) and `moveInQueue` (keeps `index` pointing at the current song; the arguments use `ReorderableListView.onReorderItem` semantics).
 - **Our enum is `QueueRepeatMode`,** not `RepeatMode`, which now clashes with a Flutter widgets type.
