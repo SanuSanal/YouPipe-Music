@@ -14,6 +14,7 @@ InnerTube client (lib/innertube/, pure Dart)    YouPipeAudioHandler (lib/player/
         │                                     youpipe/downloader(+/progress) → OkHttp
         │                                     youpipe/cookies → WebView CookieManager
         │                                     youpipe/effects → Equalizer, LoudnessEnhancer
+        │                                     youpipe/network → ConnectivityManager
         ▼
 Local data: drift SQLite (lib/data/db), SharedPreferences (settings), flutter_secure_storage (session cookie)
 ```

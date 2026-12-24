@@ -3,17 +3,20 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/account.dart';
 import 'data/db/app_database.dart';
 import 'data/download_manager.dart';
+import 'data/error_log.dart';
 import 'data/home_personalizer.dart';
 import 'data/lyrics/lyrics_service.dart';
 import 'data/sponsorblock.dart';
 import 'data/library_repository.dart';
 import 'data/music_languages.dart';
+import 'data/network.dart';
 import 'data/stream_resolver.dart';
 import 'data/updater.dart';
 import 'innertube/innertube.dart';
@@ -236,6 +239,34 @@ class SettingsController extends Notifier<AppSettings> {
 final updaterProvider = Provider<Updater>((ref) => Updater());
 
 final appInfoProvider = FutureProvider<AppInfo>((ref) => ref.watch(updaterProvider).appInfo());
+
+/// The phone's connection (watched from the app root, so the Error log knows it from the start).
+final networkProvider = Provider<NetworkMonitor>((ref) {
+  final monitor = NetworkMonitor()..start();
+  ref.onDispose(monitor.dispose);
+  return monitor;
+});
+
+/// What the Error log says about this run of the app. No account details: users post the log publicly.
+final sessionInfoProvider = Provider.autoDispose<SessionInfo>((ref) {
+  final app = ref.watch(appInfoProvider).value;
+  final s = ref.watch(settingsProvider);
+  final signedIn = ref.watch(authProvider).value?.signedIn;
+  String onOff(bool on) => on ? 'on' : 'off';
+  return SessionInfo({
+    'App': app == null
+        ? 'unknown version'
+        : '${app.versionName} (${app.versionCode}), ${kReleaseMode ? 'release' : 'debug'}',
+    'Device': [app?.device ?? 'unknown', ?app?.abis.firstOrNull].join(', '),
+    'Signed in': signedIn == null ? 'unknown' : (signedIn ? 'yes' : 'no'),
+    'Quality': 'audio ${s.quality.name}, video ${s.videoQuality.name}',
+    'Language and location': '${s.hl}, ${s.gl}',
+    'Music languages': s.musicLanguages.isEmpty ? 'none' : s.musicLanguages.join(', '),
+    'Settings':
+        'skip non-music ${onOff(s.skipNonMusic)}, history ${onOff(s.saveHistory)}, '
+        'share plays ${onOff(s.reportPlays)}, lock screen player ${onOff(s.lockScreenPlayer)}',
+  });
+});
 
 sealed class UpdateState {
   const UpdateState();
@@ -631,10 +662,53 @@ final browseSectionsProvider = FutureProvider.autoDispose.family<SectionsPage, B
   (ref, ep) => ref.watch(innerTubeProvider).browseSections(ep),
 );
 
-final exploreProvider = FutureProvider<ExplorePage>((ref) async {
-  await ref.watch(authProvider.future);
-  return ref.watch(innerTubeProvider).explore();
-});
+/// Counts a page's automatic reloads, by its controller's type. The page watches it, because only a
+/// changed dependency (not `invalidateSelf`) gives a provider that used up Riverpod's automatic
+/// retries a new set.
+final _reloadsProvider = NotifierProvider.family<_Reloads, int, Type>(_Reloads.new);
+
+class _Reloads extends Notifier<int> {
+  _Reloads(this.page);
+
+  final Type page;
+
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}
+
+/// Loads a page that failed again when the connection changes or the app is reopened. The automatic
+/// retries stop after about 40 s.
+mixin _ReloadsAfterFailure<T> on AsyncNotifier<T> {
+  /// Call it first in `build`.
+  void reloadAfterFailure() {
+    final reloads = _reloadsProvider(runtimeType);
+    ref.watch(reloads);
+    final network = ref.watch(networkProvider);
+    void reload() {
+      if (state.hasError && network.value?.online != false) ref.read(reloads.notifier).add();
+    }
+
+    network.addListener(reload);
+    final lifecycle = AppLifecycleListener(onResume: reload);
+    ref.onDispose(() {
+      network.removeListener(reload);
+      lifecycle.dispose();
+    });
+  }
+}
+
+final exploreProvider = AsyncNotifierProvider<ExploreController, ExplorePage>(ExploreController.new);
+
+class ExploreController extends AsyncNotifier<ExplorePage> with _ReloadsAfterFailure {
+  @override
+  Future<ExplorePage> build() async {
+    reloadAfterFailure();
+    await ref.watch(authProvider.future);
+    return ref.watch(innerTubeProvider).explore();
+  }
+}
 
 final searchSuggestionsProvider = FutureProvider.autoDispose.family<SearchSuggestions, String>((ref, input) async {
   if (input.trim().isEmpty) return const SearchSuggestions(queries: [], items: []);
@@ -679,7 +753,7 @@ class Paged<T> {
 
 final homeProvider = AsyncNotifierProvider<HomeController, Paged<HomePage>>(HomeController.new);
 
-class HomeController extends AsyncNotifier<Paged<HomePage>> {
+class HomeController extends AsyncNotifier<Paged<HomePage>> with _ReloadsAfterFailure {
   BrowseEndpoint? _chip;
   BrowseEndpoint? get selectedChip => _chip;
 
@@ -689,6 +763,7 @@ class HomeController extends AsyncNotifier<Paged<HomePage>> {
 
   @override
   Future<Paged<HomePage>> build() async {
+    reloadAfterFailure();
     await ref.watch(authProvider.future);
     final yt = ref.watch(innerTubeProvider);
     await yt.ensureVisitorData();

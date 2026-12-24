@@ -15,6 +15,7 @@ YouTube never hears about plays made in this app, so its Home rows stay generic 
 | Playlists in your languages | A featured-playlist search per language, taking turns |
 
 - **A row that fails or takes over 3 s is left out** and logged (`home` in the Error log). `rows()` never throws. Rows normally take under 1 s on the phone. On 2026-12-22 the playlist searches stalled for a whole session (cause unproven; from the PC one search was held for 7 s and then refused with a 403).
+- **A Home that failed to load** is retried by Riverpod 10 times (about 40 s), then again whenever the connection changes (`networkProvider`) or the app is reopened. Explore does the same (`_ReloadsAfterFailure` in `providers.dart`). These reloads go through a watched counter (`_reloadsProvider`): `invalidateSelf` wouldn't give the page new retries.
 - **Language rows are kept in memory for 6 hours** (`HomeRowCache`), also to send fewer requests. An older row stands in when loading fails, and a row that arrives late is there on the next load.
 - **"Save listening history" off:** the rows use likes only.
 - **Privacy:** the history stays on the phone, but YouTube sees which songs are used as seeds.

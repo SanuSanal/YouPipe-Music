@@ -20,6 +20,7 @@ import 'ui/theme/ytm_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  errorLog.startedAt = DateTime.now();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // Uncaught errors also go to the hidden Error log page (Settings → About: tap the version 3 times).
   final flutterOnError = FlutterError.onError;
@@ -126,6 +127,7 @@ class _YouPipeAppState extends ConsumerState<YouPipeApp> with WidgetsBindingObse
   Widget build(BuildContext context) {
     // Applies saved region/language/quality to the services on startup.
     ref.watch(settingsProvider);
+    ref.watch(networkProvider);
     ref.watch(audioEffectsProvider);
     ref.watch(downloadManagerProvider);
     ref.watch(autoBrowserProvider);

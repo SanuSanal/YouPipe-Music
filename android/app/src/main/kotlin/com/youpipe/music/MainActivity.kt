@@ -9,6 +9,7 @@ class MainActivity : AudioServiceActivity() {
         Googlevideo.attach(this)
         StreamExtractorChannel.register(flutterEngine.dartExecutor.binaryMessenger)
         PlaybackProxy.register(flutterEngine.dartExecutor.binaryMessenger)
+        NetworkChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
         DownloadChannel.register(flutterEngine.dartExecutor.binaryMessenger)
         CookieChannel.register(flutterEngine.dartExecutor.binaryMessenger)
         AudioEffectsChannel.register(flutterEngine.dartExecutor.binaryMessenger)
