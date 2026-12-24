@@ -124,6 +124,7 @@ A ⭐ on this repo helps too!
 YouPipe Music stands on the shoulders of these great open-source projects:
 
 - [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor): audio streams
+- [SimpMusic](https://github.com/maxrave-dev/SimpMusic): the model for our InnerTube client
 - [just_audio](https://pub.dev/packages/just_audio) and [audio_service](https://pub.dev/packages/audio_service): playback
 - [LRCLIB](https://lrclib.net): synced lyrics
 - [SponsorBlock](https://sponsor.ajay.app): skipping non-music segments
@@ -158,6 +159,12 @@ flutter run
 If YouTube changes break browsing, re-record fixtures and refresh the client version in `lib/innertube/clients.dart`. If playback breaks, bump the NewPipeExtractor version in `android/app/build.gradle.kts` first.
 
 </details>
+
+---
+
+## 📄 License
+
+YouPipe Music is licensed under the [GNU General Public License v3.0](LICENSE). You can use, change and share the code. If you distribute an app built on it, that app must also be GPL-compatible, with its source available.
 
 ---
 
