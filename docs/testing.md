@@ -20,6 +20,8 @@ flutter test --tags live --run-skipped   # hits the real InnerTube API (smoke te
 | `test/playback_session_test.dart` | Saving and restoring the queue and position, and the real audio handler on a fake just_audio platform: restore, seek, Play, radio, stop |
 | `test/play_reporter_test.dart` | Play reports: what is sent and when, skips, seeks, repeats, offline, signed out, the setting and its sign-out reset, and that the cookie only goes to YouTube Music |
 | `test/home_personalizer_test.dart` | Home's own rows, the order of YouTube's rows, music languages, the chart country |
+| `test/page_reload_test.dart` | A failed Home or Explore loads again when the connection is back or the app is reopened |
+| `test/error_log_test.dart` | The GitHub report link, counting repeated errors, the session facts in copies |
 | `test/auto_browser_test.dart` | The Android Auto tree, using a Dio interceptor that serves fixtures and an in-memory drift DB (`NativeDatabase.memory()`) |
 
 - **Mocking InnerTube:** pass a `Dio` with an interceptor that resolves requests to fixture JSON (see `auto_browser_test.dart`).
