@@ -55,3 +55,4 @@ Local data: drift SQLite (lib/data/db), SharedPreferences (settings), flutter_se
 2. **NewPipeExtractor, used only for stream URLs.** InnerTube `/player` URLs are capped at about 1 MB without a PO token. SimpMusic has the same problem and also delegates to a NewPipe extractor. See streaming.md.
 3. **Flutter, Android first.** iOS and desktop are out of scope for now. The Kotlin channels are Android-only.
 4. **Exact YouTube Music look, different branding.** See ui.md.
+5. **Licensed under GPL-3.0** (`LICENSE`). NewPipeExtractor, which ships in the APK, is GPL-3.0, and so is SimpMusic, which the InnerTube client is modelled on. Don't relicense the code under permissive terms, and check that new dependencies are GPL-compatible.
